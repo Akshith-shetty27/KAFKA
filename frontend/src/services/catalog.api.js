@@ -35,4 +35,12 @@ export const catalogApi = {
     const { data } = await http.get(`/questions/${encodeURIComponent(slug)}/`)
     return data
   },
+  /**
+   * AI feedback on a practice answer to a concept question (not stored).
+   * → { verdict: 'correct'|'partial'|'incorrect', score, summary, strengths[], missing[], mistakes[], tip }
+   */
+  async checkAnswer(slug, answer) {
+    const { data } = await http.post(`/questions/${encodeURIComponent(slug)}/check-answer/`, { answer }, { timeout: 60000 })
+    return data
+  },
 }

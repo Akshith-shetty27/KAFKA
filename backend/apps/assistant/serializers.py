@@ -74,3 +74,16 @@ class SendMessageSerializer(serializers.Serializer):
         if attrs["mode"] == Mode.HINT and not attrs.get("hint_level"):
             attrs["hint_level"] = 1
         return attrs
+
+
+class AnswerCheckSerializer(serializers.Serializer):
+    """A practice answer to check. Length limits come from settings (checked in the view)."""
+
+    answer = serializers.CharField(trim_whitespace=True, allow_blank=True)
+
+
+class TranscribeSerializer(serializers.Serializer):
+    """A voice recording (multipart field `audio`) and, optionally, the question it answers."""
+
+    audio = serializers.FileField()
+    question = serializers.SlugField(required=False, allow_blank=True)

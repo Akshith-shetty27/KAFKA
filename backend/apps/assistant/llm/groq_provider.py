@@ -132,9 +132,12 @@ def _to_llm_error(exc: Exception) -> LLMError:
 class GroqProvider:
     name = "groq"
     supports_research = True  # Groq's built-in browser_search tool (gpt-oss models)
+    supports_transcription = True  # Whisper (voice answers on practice questions)
 
-    def __init__(self, *, model: str, effort: str, timeout: float = 60.0, client=None):
+    def __init__(self, *, model: str, effort: str, timeout: float = 60.0, client=None,
+                 transcribe_model: str = "whisper-large-v3"):
         self.model = model
+        self.transcribe_model = transcribe_model
         self.effort = EFFORT_MAP.get(effort, "medium")
         self._timeout = timeout
         self._client = client
@@ -268,3 +271,24 @@ class GroqProvider:
                 output_tokens=getattr(usage, "completion_tokens", None),
             ),
         )
+
+    def transcribe(self, *, audio: bytes, filename: str, prompt: str = "") -> str:
+        """Speech → text with Whisper. English only (answers are interview practice in English).
+
+        `prompt` primes Whisper with the question's vocabulary so technical
+        terms come out spelled right. Audio has its own rate limits on Groq
+        (audio seconds per hour/day), separate from the chat model's tokens.
+        """
+        client = self._get_client()
+        try:
+            response = client.audio.transcriptions.create(
+                file=(filename, audio),
+                model=self.transcribe_model,
+                language="en",
+                prompt=prompt[:600],
+                response_format="json",
+                temperature=0.0,
+            )
+        except groq.GroqError as exc:
+            raise _to_llm_error(exc) from exc
+        return (getattr(response, "text", "") or "").strip()

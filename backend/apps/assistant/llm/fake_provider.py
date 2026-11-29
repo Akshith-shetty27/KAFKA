@@ -44,6 +44,11 @@ class FakeProvider:
         yield Finished(LLMResult(stop_reason="end_turn", model=self.model, input_tokens=0, output_tokens=len(reply.split())))
 
     supports_research = True
+    supports_transcription = True
+
+    def transcribe(self, *, audio: bytes, filename: str, prompt: str = "") -> str:
+        """Offline demo transcript (no network): says so, so nobody mistakes it for their own words."""
+        return f"Offline demo transcript of a {len(audio)}-byte recording."
 
     def research(self, *, system: str, prompt: str, max_tokens: int) -> ResearchResult:
         """Offline demo research (no network): a fixed, clearly labelled report."""

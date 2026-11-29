@@ -139,6 +139,8 @@ REST_FRAMEWORK = {
         "assistant": env("ASSISTANT_RATE", default="40/hour"),
         "prep_plan": env("PREP_PLAN_RATE", default="10/hour"),  # study-plan generation (research + plan call)
         "prep_lesson": env("PREP_LESSON_RATE", default="30/hour"),  # a plan item's notes + quiz, on first open
+        "answer_check": env("ANSWER_CHECK_RATE", default="60/hour"),  # AI feedback on a typed/spoken practice answer
+        "transcribe": env("TRANSCRIBE_RATE", default="60/hour"),  # voice answer → text (Whisper)
     },
 }
 
@@ -199,6 +201,17 @@ PREP_RESEARCH = env.bool("PREP_RESEARCH", default=True)
 PREP_RESEARCH_MAX_TOKENS = env.int("PREP_RESEARCH_MAX_TOKENS", default=1500)
 # A lesson (notes + 5-question quiz) for a plan item KAFKA's question bank doesn't cover.
 PREP_LESSON_MAX_TOKENS = env.int("PREP_LESSON_MAX_TOKENS", default=3500)
+
+# ---------------------------------------------------------------------------
+# Practice answers on concept questions (apps/assistant/answers.py)
+# ---------------------------------------------------------------------------
+ANSWER_MIN_CHARS = env.int("ANSWER_MIN_CHARS", default=20)
+ANSWER_MAX_CHARS = env.int("ANSWER_MAX_CHARS", default=4000)
+ANSWER_REVIEW_MAX_TOKENS = env.int("ANSWER_REVIEW_MAX_TOKENS", default=1500)  # one review ≈1–2k tokens in all
+ANSWER_REVIEW_EFFORT = env("ANSWER_REVIEW_EFFORT", default="low")
+# Speech-to-text for voice answers (Groq Whisper; has its own audio limits, separate from chat tokens).
+TRANSCRIBE_MODEL = env("TRANSCRIBE_MODEL", default="whisper-large-v3")
+TRANSCRIBE_MAX_BYTES = env.int("TRANSCRIBE_MAX_BYTES", default=8 * 1024 * 1024)  # ≈ several minutes of compressed audio
 
 # ---------------------------------------------------------------------------
 # Logging

@@ -43,7 +43,10 @@ def get_provider() -> LLMProvider:
     if name == "groq":
         from .groq_provider import GroqProvider
 
-        return GroqProvider(model=model, effort=settings.LLM_EFFORT, timeout=settings.LLM_TIMEOUT)
+        return GroqProvider(
+            model=model, effort=settings.LLM_EFFORT, timeout=settings.LLM_TIMEOUT,
+            transcribe_model=settings.TRANSCRIBE_MODEL,
+        )
     if name == "anthropic":
         from .anthropic_provider import AnthropicProvider
 

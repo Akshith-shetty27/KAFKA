@@ -42,6 +42,7 @@ Workspace notes:
 | v2·B | Question banks: aptitude 650 (13 topics × 20/20/10), coding 210 (14 topics × 15, incl. Hashing, Sorting, Recursion & Backtracking, Greedy) | **Done** (generators: `manage.py generate_aptitude`; bank in `content/bank/`; 153 tests) |
 | v2·C | Plan-aware ASK KAFKA chat (teach, generate questions, adapt plan, mock interview) | Planned |
 | v2·D | Researched study plans: web search of the company's past interview experiences (Groq browser_search; similar companies when none found), plans in sections (Coding · Aptitude · Core CS · Interview prep), every item inside KAFKA — practice (linked topics), lesson (AI notes + quiz on first open), mock (Ask KAFKA mock interview). "About you" removed from the form | **Done** (185 tests) |
+| v2·E | Answer practice on Core CS concept questions: type an answer or say it (mic → Groq Whisper `whisper-large-v3`, text lands in the box for correction) → AI feedback against the model answer (verdict, score /10, got right / missing / to fix, interview tip). Current attempt only, nothing stored; "Mark as understood" stays manual. Aptitude is all MCQ (already answered by picking an option); Coding waits for a code editor | **Done** (204 tests) |
 | UI | UI/UX transformation (motion system, dashboard, practice/questions, Ask KAFKA, landing 3D, progress/settings, QA) — docs/UI-PLAN.md | **Done** |
 
 ### Phase 1 — what exists
@@ -310,6 +311,8 @@ Verification
 | D41 | Insights in one endpoint; topic rows reuse the catalog's per-user counts | No duplicate counting logic; one request for the Progress page |
 | D42 | Production serves SPA and API from one origin behind nginx | No CORS; the path-scoped refresh cookie works unchanged |
 | D43 | Gunicorn `gthread` workers in production | Each streaming ASK KAFKA reply holds a thread; sync workers would starve |
+| D44 | Voice answers via Groq Whisper (server-side), not browser speech recognition (user's choice) | More accurate on technical terms, works in every browser; the question title primes Whisper's vocabulary. Audio has its own Groq limits, separate from chat tokens |
+| D45 | Answer feedback is not stored; progress is never changed by it | User's choice: feedback for the current attempt only, students mark questions understood themselves |
 
 ## Open items
 

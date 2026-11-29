@@ -88,6 +88,10 @@ class LLMProvider(Protocol):
     # and implement `research(system, prompt, max_tokens) -> ResearchResult`.
     supports_research: bool
 
+    # Optional capability: providers with speech-to-text set this to True and
+    # implement `transcribe(audio: bytes, filename: str, prompt: str) -> str`.
+    supports_transcription: bool
+
 
 def parse_json_reply(text: str, stop_reason: str) -> dict:
     """Shared tail of every `complete_json`: turn the reply text into a dict or fail clearly."""

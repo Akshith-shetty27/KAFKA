@@ -3,13 +3,14 @@
  * One question. Layout adapts to the type:
  *   coding  → statement, examples, constraints, approach (reveal), solution (reveal)
  *   mcq     → statement, options, server-graded result + explanation
- *   concept → statement, model answer (reveal), SQL solution if any
+ *   concept → statement, your answer (typed or spoken, AI feedback), model answer (reveal), SQL solution if any
  * Opening the page records an "attempt" for progress tracking.
  */
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import AssistantDrawer from '@/components/assistant/AssistantDrawer.vue'
+import AnswerPractice from '@/components/question/AnswerPractice.vue'
 import ExampleList from '@/components/question/ExampleList.vue'
 import McqOptions from '@/components/question/McqOptions.vue'
 import QuestionMobileBar from '@/components/question/QuestionMobileBar.vue'
@@ -116,6 +117,15 @@ const resetProgress = () =>
     mcqResult.value = null
     justCompleted.value = false
   })
+
+// From the answer feedback: open the model answer and bring it into view.
+const modelAnswer = ref(null)
+async function compareWithModel() {
+  reveal.solution = true
+  await nextTick()
+  // After the panel's 300 ms opening transition, so the page is tall enough to scroll to it.
+  setTimeout(() => modelAnswer.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 320)
+}
 
 // Already ordered by the API with my preferred language first.
 const solutions = computed(() => question.value?.solutions ?? [])
@@ -293,11 +303,13 @@ watch(slug, () => (askOpen.value = false))
 
           <!-- ============================= CONCEPT ============================= -->
           <template v-else>
-            <div class="mt-14">
+            <div class="mt-14 flex flex-col gap-12">
+              <AnswerPractice :key="question.slug" :slug="question.slug" @compare="compareWithModel" />
+              <div ref="modelAnswer" class="scroll-mt-28">
               <RevealPanel
                 v-model:open="reveal.solution"
                 title="Model answer"
-                prompt="Say your answer out loud (or write it down) first — that's what the interview will ask of you."
+                prompt="Answer it yourself first, then compare it with the model answer."
                 action-label="Reveal answer"
               >
                 <KMarkdown :source="question.explanation" />
@@ -306,6 +318,7 @@ watch(slug, () => (askOpen.value = false))
                   <KCodeBlock :solutions="solutions" />
                 </div>
               </RevealPanel>
+              </div>
             </div>
           </template>
         </article>

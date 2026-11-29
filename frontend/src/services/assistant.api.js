@@ -2,12 +2,21 @@ import { http } from './http'
 import { postEventStream } from './sse'
 
 export const assistantApi = {
-  /** { provider, model, offline } */
+  /** { provider, model, offline, configured, voice } */
   async status() {
     const { data } = await http.get('/assistant/status/')
     return data
   },
   /** Paginated: { count, next, previous, results: [{ id, title, question, updated_at, last_message }] } */
+  /** A voice answer (Blob from MediaRecorder) as text → { text }. `questionSlug` helps spell its terms. */
+  async transcribe(audio, { questionSlug, extension = 'webm' } = {}) {
+    const form = new FormData()
+    form.append('audio', audio, `answer.${extension}`)
+    if (questionSlug) form.append('question', questionSlug)
+    // multipart (not the instance's JSON default); Axios lets the browser add the boundary.
+    const { data } = await http.post('/assistant/transcribe/', form, { timeout: 60000, headers: { 'Content-Type': 'multipart/form-data' } })
+    return data
+  },
   async list(params = {}) {
     const { data } = await http.get('/assistant/conversations/', { params })
     return data
