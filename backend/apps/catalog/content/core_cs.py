@@ -802,10 +802,27 @@ CATEGORY = {
                     "slug": "sql-second-highest-salary",
                     "title": "Second highest salary",
                     "type": "concept",
+                    "answer_format": "sql",
                     "difficulty": "medium",
                     "statement": """
-                        Table `employees(id, name, salary)`. Write a query that returns the **second highest
-                        distinct salary**. Return `NULL` if there isn't one.
+                        Write a SQL query. Write a query that returns the **second highest distinct salary**. Return `NULL` if there isn't one.
+
+                        **Table:** `employees` — example data:
+
+                        `employees`
+
+                        | id | name | salary |
+                        |---|---|---|
+                        | 1 | Asha | 90000 |
+                        | 2 | Ravi | 75000 |
+                        | 3 | Meera | 90000 |
+                        | 4 | John | 60000 |
+
+                        **Expected output** for this data:
+
+                        | second_highest_salary |
+                        |---|
+                        | 75000 |
                     """,
                     "explanation": """
                         Take the maximum of all salaries strictly below the maximum. If every salary is the
@@ -835,11 +852,29 @@ CATEGORY = {
                     "slug": "sql-earning-more-than-manager",
                     "title": "Employees earning more than their manager",
                     "type": "concept",
+                    "answer_format": "sql",
                     "difficulty": "easy",
                     "statement": """
-                        Table `employees(id, name, salary, manager_id)` where `manager_id` references another
-                        row's `id` (NULL for the top boss). List the names of employees who earn more than
-                        their manager.
+                        Write a SQL query. `manager_id` references another row's `id` (`NULL` for the top boss). List the names of employees who earn **more than their manager**.
+
+                        **Table:** `employees` — example data:
+
+                        `employees`
+
+                        | id | name | salary | manager_id |
+                        |---|---|---|---|
+                        | 1 | Priya | 120000 | NULL |
+                        | 2 | Arjun | 95000 | 1 |
+                        | 3 | Kavya | 130000 | 1 |
+                        | 4 | Rahul | 70000 | 2 |
+                        | 5 | Sneha | 98000 | 2 |
+
+                        **Expected output** for this data:
+
+                        | name |
+                        |---|
+                        | Kavya |
+                        | Sneha |
                     """,
                     "explanation": """
                         This is a **self-join**: join the table to itself, once as the employee (`e`) and once
@@ -859,8 +894,30 @@ CATEGORY = {
                     "slug": "sql-duplicate-emails",
                     "title": "Find duplicate emails",
                     "type": "concept",
+                    "answer_format": "sql",
                     "difficulty": "easy",
-                    "statement": "Table `users(id, email)`. Return every email address that appears more than once.",
+                    "statement": """
+                        Write a SQL query. Return every email address that appears **more than once**.
+
+                        **Table:** `users` — example data:
+
+                        `users`
+
+                        | id | email |
+                        |---|---|
+                        | 1 | asha@mail.com |
+                        | 2 | ravi@mail.com |
+                        | 3 | asha@mail.com |
+                        | 4 | meera@mail.com |
+                        | 5 | ravi@mail.com |
+
+                        **Expected output** for this data:
+
+                        | email |
+                        |---|
+                        | asha@mail.com |
+                        | ravi@mail.com |
+                    """,
                     "explanation": """
                         Group rows by email and keep only groups with more than one row. Filtering on an
                         aggregate (`COUNT(*)`) must use **HAVING** — `WHERE` runs before grouping, so it can't
@@ -919,10 +976,37 @@ CATEGORY = {
                     "slug": "sql-top-salary-per-department",
                     "title": "Highest-paid employee in each department",
                     "type": "concept",
+                    "answer_format": "sql",
                     "difficulty": "medium",
                     "statement": """
-                        Tables `employees(id, name, salary, dept_id)` and `departments(id, name)`. List each
-                        department with the employee(s) earning the highest salary in it. Include ties.
+                        Write a SQL query. List each department with the employee(s) earning the **highest salary** in it (ties included).
+
+                        **Tables:** `employees` and `departments` — example data:
+
+                        `employees`
+
+                        | id | name | salary | dept_id |
+                        |---|---|---|---|
+                        | 1 | Asha | 90000 | 1 |
+                        | 2 | Ravi | 85000 | 1 |
+                        | 3 | Meera | 90000 | 1 |
+                        | 4 | John | 70000 | 2 |
+                        | 5 | Isha | 72000 | 2 |
+
+                        `departments`
+
+                        | id | name |
+                        |---|---|
+                        | 1 | Engineering |
+                        | 2 | Sales |
+
+                        **Expected output** for this data:
+
+                        | department | employee | salary |
+                        |---|---|---|
+                        | Engineering | Asha | 90000 |
+                        | Engineering | Meera | 90000 |
+                        | Sales | Isha | 72000 |
                     """,
                     "explanation": """
                         Rank employees **within each department** with a window function and keep rank 1.
@@ -951,8 +1035,37 @@ CATEGORY = {
                     "slug": "sql-customers-without-orders",
                     "title": "Customers who never ordered",
                     "type": "concept",
+                    "answer_format": "sql",
                     "difficulty": "easy",
-                    "statement": "Tables `customers(id, name)` and `orders(id, customer_id, total)`. Return the names of customers who have never placed an order.",
+                    "statement": """
+                        Write a SQL query. Return the names of customers who have **never placed an order**.
+
+                        **Tables:** `customers` and `orders` — example data:
+
+                        `customers`
+
+                        | id | name |
+                        |---|---|
+                        | 1 | Asha |
+                        | 2 | Ravi |
+                        | 3 | Meera |
+                        | 4 | John |
+
+                        `orders`
+
+                        | id | customer_id | total |
+                        |---|---|---|
+                        | 1 | 1 | 250 |
+                        | 2 | 3 | 120 |
+                        | 3 | 1 | 90 |
+
+                        **Expected output** for this data:
+
+                        | name |
+                        |---|
+                        | Ravi |
+                        | John |
+                    """,
                     "explanation": """
                         Use an **anti-join**: `NOT EXISTS` keeps customers for whom no matching order row exists.
                         An equivalent form is `LEFT JOIN orders … WHERE orders.id IS NULL`.
@@ -974,8 +1087,31 @@ CATEGORY = {
                     "slug": "sql-running-total",
                     "title": "Running total of daily sales",
                     "type": "concept",
+                    "answer_format": "sql",
                     "difficulty": "medium",
-                    "statement": "Table `sales(sale_date, amount)` has one row per day. Return each day with its amount and the running total up to that day.",
+                    "statement": """
+                        Write a SQL query. `sales` has one row per day. Return each day with its amount and the **running total** up to that day.
+
+                        **Table:** `sales` — example data:
+
+                        `sales`
+
+                        | sale_date | amount |
+                        |---|---|
+                        | 2026-01-01 | 100 |
+                        | 2026-01-02 | 50 |
+                        | 2026-01-03 | 200 |
+                        | 2026-01-04 | 25 |
+
+                        **Expected output** for this data:
+
+                        | sale_date | amount | running_total |
+                        |---|---|---|
+                        | 2026-01-01 | 100 | 100 |
+                        | 2026-01-02 | 50 | 150 |
+                        | 2026-01-03 | 200 | 350 |
+                        | 2026-01-04 | 25 | 375 |
+                    """,
                     "explanation": """
                         A window `SUM` ordered by date adds up every row from the first day to the current one.
                         Unlike `GROUP BY`, window functions keep every row while computing an aggregate across

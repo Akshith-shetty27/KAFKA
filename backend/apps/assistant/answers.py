@@ -75,12 +75,21 @@ def review_prompt(question: Question, answer: str) -> str:
         "",
         "## Model answer (reference)",
         question.explanation or "(none)",
+        *_reference_query(question),
         "",
         "## The student's answer",
         "<student_answer>",
         answer,
         "</student_answer>",
     ])
+
+
+def _reference_query(question: Question) -> list[str]:
+    """SQL questions: the reference query (the student's answer is a query; any correct query counts)."""
+    if question.answer_format != "sql":
+        return []
+    sql = next((s.code for s in question.solutions.all() if s.language == "sql"), "")
+    return ["", "## Reference query (any query returning the same rows is correct)", sql] if sql else []
 
 
 def _clean_list(value) -> list[str]:

@@ -21,6 +21,7 @@ import KIcon from '@/components/ui/KIcon.vue'
 import KSkeleton from '@/components/ui/KSkeleton.vue'
 import { useChat } from '@/composables/useChat'
 import { assistantApi } from '@/services/assistant.api'
+import { confirmDialog } from '@/composables/useConfirm'
 import { useToast } from '@/composables/useToast'
 import { prepApi } from '@/services/prep.api'
 import { progressApi } from '@/services/progress.api'
@@ -98,7 +99,13 @@ const question = computed(() => chat.conversation.value?.question ?? null)
 const capabilities = computed(() => chat.conversation.value?.capabilities ?? { hint: false, explain: false, review: false })
 
 async function deleteConversation(c) {
-  if (!window.confirm(`Delete “${c.title || 'Untitled conversation'}”? This can't be undone.`)) return
+  const ok = await confirmDialog({
+    title: 'Delete this conversation?',
+    message: `“${c.title || 'Untitled conversation'}” will be deleted. This can’t be undone.`,
+    confirmLabel: 'Delete',
+    tone: 'danger',
+  })
+  if (!ok) return
   try {
     await store.remove(c.id)
   } catch (err) {

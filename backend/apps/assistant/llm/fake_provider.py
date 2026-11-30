@@ -45,6 +45,7 @@ class FakeProvider:
 
     supports_research = True
     supports_transcription = True
+    supports_speech = False  # offline: the interviewer uses the device's own voice
 
     def transcribe(self, *, audio: bytes, filename: str, prompt: str = "") -> str:
         """Offline demo transcript (no network): says so, so nobody mistakes it for their own words."""

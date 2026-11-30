@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
+import { activeInterviewId } from '@/composables/useFocusMode'
 import { useAuthStore } from '@/stores/auth'
 
 /*
@@ -87,6 +88,18 @@ const routes = [
         meta: { title: 'Ask KAFKA' },
       },
       {
+        path: 'interview',
+        name: 'interview',
+        component: () => import('@/views/InterviewHomeView.vue'),
+        meta: { title: 'Mock interview' },
+      },
+      {
+        path: 'interview/:id(\\d+)',
+        name: 'interview-session',
+        component: () => import('@/views/InterviewSessionView.vue'),
+        meta: { title: 'Mock interview' },
+      },
+      {
         path: 'settings',
         name: 'settings',
         component: () => import('@/views/SettingsView.vue'),
@@ -127,6 +140,11 @@ router.beforeEach(async (to) => {
   }
   if (to.meta.guestOnly && auth.isAuthenticated) {
     return { name: 'dashboard' }
+  }
+  // A mock interview in progress keeps the student in it: every other page leads back to it.
+  const active = auth.isAuthenticated ? activeInterviewId(auth.user?.id) : null
+  if (active && to.meta.requiresAuth && !(to.name === 'interview-session' && String(to.params.id) === String(active))) {
+    return { name: 'interview-session', params: { id: active } }
   }
   return true
 })

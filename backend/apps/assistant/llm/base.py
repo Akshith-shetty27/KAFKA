@@ -92,6 +92,10 @@ class LLMProvider(Protocol):
     # implement `transcribe(audio: bytes, filename: str, prompt: str) -> str`.
     supports_transcription: bool
 
+    # Optional capability: providers with text-to-speech set this to True and
+    # implement `speak(text: str, voice: str, model: str) -> bytes` (WAV).
+    supports_speech: bool
+
 
 def parse_json_reply(text: str, stop_reason: str) -> dict:
     """Shared tail of every `complete_json`: turn the reply text into a dict or fail clearly."""

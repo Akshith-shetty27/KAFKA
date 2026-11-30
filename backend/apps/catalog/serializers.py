@@ -158,6 +158,7 @@ class QuestionDetailSerializer(serializers.ModelSerializer):
             "question_type",
             "difficulty",
             "statement",
+            "answer_format",
             "topic",
             "category",
             "patterns",

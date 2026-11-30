@@ -15,6 +15,7 @@ import { useRouter } from 'vue-router'
 import CodeEditor from '@/components/code/CodeEditor.vue'
 import SolvedCelebration from '@/components/code/SolvedCelebration.vue'
 import KIcon from '@/components/ui/KIcon.vue'
+import { confirmDialog } from '@/composables/useConfirm'
 import { useToast } from '@/composables/useToast'
 import { LANGUAGES, runCode, runnerState, timeLimitSeconds, warm } from '@/runner'
 import { toApiError } from '@/services/http'
@@ -26,8 +27,20 @@ const props = defineProps({
   judge: { type: Object, required: true },
   /** The next problem in this topic, for the celebration's "Next problem" button. */
   nextSlug: { type: String, default: null },
+  /** Inside a mock interview: Submit hands the solution to the interview (no celebration). */
+  interview: { type: Boolean, default: false },
 })
-const emit = defineEmits(['solved'])
+const emit = defineEmits(['solved', 'submitted', 'skip'])
+
+async function skipProblem() {
+  const ok = await confirmDialog({
+    title: 'Skip this problem?',
+    message: 'Okay, we are trying to skip this problem. It counts as unanswered. Do you wish to move on to the next question?',
+    confirmLabel: 'Move on',
+    cancelLabel: 'Keep solving',
+  })
+  if (ok) emit('skip')
+}
 const toast = useToast()
 const router = useRouter()
 
@@ -66,8 +79,16 @@ watch(code, (value) => {
   saveTimer = setTimeout(() => write(draftKey(language.value), value === starter(language.value) ? null : value), 400)
 })
 
-function resetCode() {
-  if (code.value !== starter(language.value) && !window.confirm('Replace your code with the starter code?')) return
+async function resetCode() {
+  if (code.value !== starter(language.value)) {
+    const ok = await confirmDialog({
+      title: 'Reset your code?',
+      message: 'Your code for this problem will be replaced with the starter code.',
+      confirmLabel: 'Reset',
+      tone: 'danger',
+    })
+    if (!ok) return
+  }
   code.value = starter(language.value)
   write(draftKey(language.value), null)
 }
@@ -140,7 +161,18 @@ async function execute(mode) {
     const failing = result.results.findIndex((r) => !r.passed)
     activeCase.value = failing >= 0 ? failing : 0
     report.value = result
-    if (mode === 'submit') await store(result)
+    if (mode === 'submit') {
+      await store(result)
+      if (props.interview) {
+        emit('submitted', {
+          language: language.value,
+          code: code.value,
+          result: result.verdict === 'compile_error' ? 'runtime_error' : result.verdict,
+          passed: result.passed,
+          total: result.total,
+        })
+      }
+    }
   } finally {
     phaseTimers.forEach(clearTimeout)
     phase.value = ''
@@ -161,7 +193,7 @@ async function store(result) {
     })
     submissions.value = submissions.value ? [outcome.submission, ...submissions.value].slice(0, 20) : null
     if (outcome.first_solve) emit('solved', outcome.progress)
-    if (result.verdict === 'accepted') await celebrate(result, outcome.first_solve)
+    if (result.verdict === 'accepted' && !props.interview) await celebrate(result, outcome.first_solve)
   } catch (err) {
     // Show the specific reason (a field message) rather than the generic "correct the highlighted fields".
     const apiError = err.apiError ?? toApiError(err)
@@ -232,8 +264,15 @@ async function openSubmissions() {
     loadingSubs.value = false
   }
 }
-function loadSubmission(sub) {
-  if (code.value !== sub.code && !window.confirm('Replace the code in the editor with this submission?')) return
+async function loadSubmission(sub) {
+  if (code.value !== sub.code) {
+    const ok = await confirmDialog({
+      title: 'Load this submission?',
+      message: 'The code in the editor will be replaced with the code from this submission.',
+      confirmLabel: 'Load it',
+    })
+    if (!ok) return
+  }
   language.value = sub.language
   // the language watcher loads that language's draft; put the submission in after it
   setTimeout(() => (code.value = sub.code))
@@ -262,6 +301,16 @@ function loadSubmission(sub) {
       </button>
       <div class="ml-auto flex items-center gap-2">
         <button
+          v-if="interview"
+          type="button"
+          class="k-label inline-flex min-h-9 items-center gap-2 border border-rule-soft px-3 text-[11px] transition-colors hover:border-fg disabled:opacity-50"
+          :disabled="Boolean(running)"
+          title="Move on to the next question without solving this one"
+          @click="skipProblem"
+        >
+          Skip problem <KIcon name="arrow-right" :size="12" />
+        </button>
+        <button
           type="button"
           class="k-label inline-flex min-h-9 items-center gap-2 border border-rule px-4 text-[11px] transition-colors hover:border-fg disabled:opacity-50"
           :disabled="Boolean(running)"
@@ -281,7 +330,7 @@ function loadSubmission(sub) {
         >
           <span v-if="running === 'submit'" class="size-3 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
           <KIcon v-else name="arrow-up-right" :size="12" />
-          Submit
+          {{ interview ? 'Submit solution' : 'Submit' }}
         </button>
       </div>
     </div>

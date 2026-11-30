@@ -2,6 +2,7 @@
 import { computed, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 
+import KConfirmDialog from '@/components/ui/KConfirmDialog.vue'
 import KToaster from '@/components/ui/KToaster.vue'
 import { useAuthStore } from '@/stores/auth'
 
@@ -42,4 +43,5 @@ watchEffect(() => {
 <template>
   <RouterView />
   <KToaster />
+  <KConfirmDialog />
 </template>

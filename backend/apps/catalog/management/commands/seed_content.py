@@ -182,6 +182,7 @@ class Command(BaseCommand):
                 "difficulty": q["difficulty"],
                 "statement": clean(q["statement"]),
                 "explanation": clean(q.get("explanation")),
+                "answer_format": q.get("answer_format", "text"),
                 "order": order,
                 "is_published": q.get("published", True),
             },

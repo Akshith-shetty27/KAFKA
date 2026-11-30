@@ -19,6 +19,7 @@ import KEyebrow from '@/components/ui/KEyebrow.vue'
 import KIcon from '@/components/ui/KIcon.vue'
 import KProgressBar from '@/components/ui/KProgressBar.vue'
 import KSkeleton from '@/components/ui/KSkeleton.vue'
+import { confirmDialog } from '@/composables/useConfirm'
 import { useToast } from '@/composables/useToast'
 import { prepApi } from '@/services/prep.api'
 import { toApiError } from '@/services/http'
@@ -75,7 +76,13 @@ async function toggle(item) {
 }
 
 async function remove() {
-  if (!window.confirm(`Delete the study plan for “${plan.value.role}”? This can't be undone.`)) return
+  const ok = await confirmDialog({
+    title: 'Delete this study plan?',
+    message: `The study plan for “${plan.value.role}” will be deleted. This can’t be undone.`,
+    confirmLabel: 'Delete',
+    tone: 'danger',
+  })
+  if (!ok) return
   try {
     await prepApi.remove(plan.value.id)
     toast.success(`Study plan for “${plan.value.role}” deleted.`)

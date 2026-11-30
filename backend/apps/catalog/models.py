@@ -29,6 +29,13 @@ class QuestionType(models.TextChoices):
     CONCEPT = "concept", "Concept question"
 
 
+class AnswerFormat(models.TextChoices):
+    """How a concept question is answered: explained in words, or written as a SQL query."""
+
+    TEXT = "text", "Explanation"
+    SQL = "sql", "SQL query"
+
+
 class Category(models.Model):
     slug = models.SlugField(max_length=40, unique=True)
     name = models.CharField(max_length=80)
@@ -104,6 +111,7 @@ class Question(TimeStampedModel):
     difficulty = models.CharField(max_length=10, choices=Difficulty.choices)
     statement = models.TextField(help_text="Markdown.")
     explanation = models.TextField(blank=True, help_text="Markdown. For MCQs it is revealed only after answering.")
+    answer_format = models.CharField(max_length=8, choices=AnswerFormat.choices, default=AnswerFormat.TEXT)
     patterns = models.ManyToManyField(Pattern, blank=True, related_name="questions")
     order = models.PositiveSmallIntegerField(default=0)
     is_published = models.BooleanField(default=True)

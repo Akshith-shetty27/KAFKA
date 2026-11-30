@@ -19,6 +19,8 @@ import { useAssistantStore } from '@/stores/assistant'
 
 const props = defineProps({
   slug: { type: String, required: true },
+  /** 'sql': the answer is a query — a code-style box, typed rather than spoken. */
+  format: { type: String, default: 'text' },
 })
 const emit = defineEmits(['compare'])
 
@@ -44,9 +46,10 @@ const voiceAvailable = ref(false)
 const transcribing = ref(false)
 const recorder = useRecorder({ maxSeconds: MAX_SECONDS, onAutoStop: transcribe })
 
+const isSql = computed(() => props.format === 'sql')
 onMounted(async () => {
   const status = await assistant.loadStatus()
-  voiceAvailable.value = recorder.supported && Boolean(status?.voice)
+  voiceAvailable.value = recorder.supported && Boolean(status?.voice) && !isSql.value
 })
 
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
@@ -126,7 +129,10 @@ const lists = computed(() =>
 <template>
   <section class="border-t border-rule pt-6" :aria-labelledby="`${id}-title`">
     <h2 :id="`${id}-title`" class="k-eyebrow">Your answer</h2>
-    <p class="mt-3 text-sm text-muted">
+    <p v-if="isSql" class="mt-3 text-sm text-muted">
+      Write the query against the tables above. KAFKA checks it against the model answer — any query that returns the same rows is right.
+    </p>
+    <p v-else class="mt-3 text-sm text-muted">
       Type it<template v-if="voiceAvailable">, or press the mic and say it</template> the way you would in the interview.
       KAFKA checks it against the model answer.
     </p>
@@ -143,8 +149,10 @@ const lists = computed(() =>
         rows="7"
         :maxlength="MAX_CHARS"
         :readonly="transcribing || checking"
-        placeholder="Start with a one-line definition, then explain with an example…"
+        :placeholder="isSql ? 'SELECT …  — write your query here' : 'Start with a one-line definition, then explain with an example…'"
+        :spellcheck="!isSql"
         class="block min-h-40 w-full resize-y bg-transparent p-4 text-base leading-relaxed placeholder:text-muted focus:outline-none"
+        :class="isSql ? 'font-mono text-sm' : ''"
         @keydown.meta.enter.prevent="check"
         @keydown.ctrl.enter.prevent="check"
       />

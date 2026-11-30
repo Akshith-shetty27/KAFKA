@@ -32,6 +32,7 @@ class AnthropicProvider:
     name = "anthropic"
     supports_research = False  # study plans are generated without web research on this provider
     supports_transcription = False  # no speech-to-text: voice answers need Groq (Whisper)
+    supports_speech = False  # no text-to-speech: the interviewer uses the device's own voice
     configured = True  # the SDK resolves credentials itself (env var or `ant` profile)
 
     def __init__(self, *, model: str, effort: str, timeout: float = 120.0, client=None):

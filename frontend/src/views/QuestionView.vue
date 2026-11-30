@@ -318,7 +318,7 @@ watch(slug, () => (askOpen.value = false))
           <!-- ============================= CONCEPT ============================= -->
           <template v-else>
             <div class="mt-14 flex flex-col gap-12">
-              <AnswerPractice :key="question.slug" :slug="question.slug" @compare="compareWithModel" />
+              <AnswerPractice :key="question.slug" :slug="question.slug" :format="question.answer_format" @compare="compareWithModel" />
               <div ref="modelAnswer" class="scroll-mt-28">
               <RevealPanel
                 v-model:open="reveal.solution"

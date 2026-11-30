@@ -209,3 +209,17 @@ class GroqTranscribeTests(SimpleTestCase):
         client = SimpleNamespace(audio=SimpleNamespace(transcriptions=SimpleNamespace(create=create)))
         with self.assertRaises(LLMError):
             GroqProvider(model="m", effort="low", client=client).transcribe(audio=b"a", filename="a.webm")
+
+
+class SqlAnswerCheckTests(APITestCase):
+    def test_sql_questions_send_the_reference_query_to_the_reviewer(self):
+        from apps.catalog.models import Solution
+
+        make_catalog()
+        q = __import__("apps.catalog.models", fromlist=["Question"]).Question.objects.get(slug="anagram")
+        q.answer_format = "sql"
+        q.save()
+        Solution.objects.create(question=q, language="sql", code="SELECT 1;")
+        self.assertIn("Reference query", answers.review_prompt(q, "SELECT 1;"))
+        q.answer_format = "text"
+        self.assertNotIn("Reference query", answers.review_prompt(q, "words"))

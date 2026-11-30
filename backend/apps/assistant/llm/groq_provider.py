@@ -133,6 +133,7 @@ class GroqProvider:
     name = "groq"
     supports_research = True  # Groq's built-in browser_search tool (gpt-oss models)
     supports_transcription = True  # Whisper (voice answers on practice questions)
+    supports_speech = True  # Orpheus text-to-speech (the mock interviewer's voice)
 
     def __init__(self, *, model: str, effort: str, timeout: float = 60.0, client=None,
                  transcribe_model: str = "whisper-large-v3"):
@@ -292,3 +293,13 @@ class GroqProvider:
         except groq.GroqError as exc:
             raise _to_llm_error(exc) from exc
         return (getattr(response, "text", "") or "").strip()
+
+    def speak(self, *, text: str, voice: str, model: str) -> bytes:
+        """Text → speech (WAV bytes) with Groq's Orpheus voices. Raises LLMError on failure
+        (including the small free-tier limits), so callers can fall back to another voice."""
+        client = self._get_client()
+        try:
+            response = client.audio.speech.create(model=model, voice=voice, input=text, response_format="wav")
+            return response.read()
+        except groq.GroqError as exc:
+            raise _to_llm_error(exc) from exc

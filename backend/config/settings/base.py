@@ -46,6 +46,7 @@ LOCAL_APPS = [
     "apps.progress",
     "apps.assistant",
     "apps.prep",
+    "apps.interviews",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -142,6 +143,9 @@ REST_FRAMEWORK = {
         "answer_check": env("ANSWER_CHECK_RATE", default="60/hour"),  # AI feedback on a typed/spoken practice answer
         "transcribe": env("TRANSCRIBE_RATE", default="60/hour"),  # voice answer → text (Whisper)
         "submission": env("SUBMISSION_RATE", default="300/hour"),  # coding "Submit" (results stored)
+        "interview_start": env("INTERVIEW_START_RATE", default="10/day"),  # a mock interview ≈ 10–20k AI tokens
+        "interview_answer": env("INTERVIEW_ANSWER_RATE", default="120/hour"),
+        "interview_speech": env("INTERVIEW_SPEECH_RATE", default="200/hour"),  # interviewer voice (cached audio is free)
     },
 }
 
@@ -212,6 +216,17 @@ ANSWER_REVIEW_MAX_TOKENS = env.int("ANSWER_REVIEW_MAX_TOKENS", default=1500)  # 
 ANSWER_REVIEW_EFFORT = env("ANSWER_REVIEW_EFFORT", default="low")
 # Speech-to-text for voice answers (Groq Whisper; has its own audio limits, separate from chat tokens).
 TRANSCRIBE_MODEL = env("TRANSCRIBE_MODEL", default="whisper-large-v3")
+INTERVIEW_ANSWER_MAX_CHARS = env.int("INTERVIEW_ANSWER_MAX_CHARS", default=4000)
+INTERVIEW_FOLLOWUP_MAX_TOKENS = env.int("INTERVIEW_FOLLOWUP_MAX_TOKENS", default=900)
+INTERVIEW_HR_MAX_TOKENS = env.int("INTERVIEW_HR_MAX_TOKENS", default=900)
+INTERVIEW_REPORT_MAX_TOKENS = env.int("INTERVIEW_REPORT_MAX_TOKENS", default=3500)
+# The interviewer's voice: Groq Orpheus text-to-speech. Generated audio is cached on disk by
+# (model, voice, text), so a question bank question is synthesised once for everyone; only the AI's
+# follow-ups cost new requests. Free tier at the time of writing: 100 requests/day, ~1,200 chars/min.
+TTS_MODEL = env("TTS_MODEL", default="canopylabs/orpheus-v1-english")
+TTS_VOICES = env.list("TTS_VOICES", default=["diana", "hannah", "autumn"])  # female voices first
+TTS_MAX_CHARS = env.int("TTS_MAX_CHARS", default=600)
+TTS_CACHE_DIR = Path(env("TTS_CACHE_DIR", default=str(BASE_DIR / "media" / "tts")))
 TRANSCRIBE_MAX_BYTES = env.int("TRANSCRIBE_MAX_BYTES", default=8 * 1024 * 1024)  # ≈ several minutes of compressed audio
 
 # ---------------------------------------------------------------------------

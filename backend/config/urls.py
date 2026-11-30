@@ -8,6 +8,7 @@ api_v1 = [
     path("", include("apps.progress.urls")),
     path("", include("apps.assistant.urls")),
     path("", include("apps.prep.urls")),
+    path("", include("apps.interviews.urls")),
 ]
 
 urlpatterns = [

@@ -1,6 +1,7 @@
 <script setup>
 import { defineAsyncComponent } from 'vue'
 
+import { focusMode } from '@/composables/useFocusMode'
 import { useAuthStore } from '@/stores/auth'
 
 import AppFooter from './AppFooter.vue'
@@ -29,7 +30,8 @@ const auth = useAuthStore()
     <a href="#main" class="k-label sr-only z-50 bg-accent px-4 py-2 text-on-accent focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
       Skip to content
     </a>
-    <AppHeader />
+    <!-- During a mock interview nothing else in KAFKA is reachable: no header, no footer. -->
+    <AppHeader v-if="!focusMode" />
     <main id="main" class="flex-1">
       <!-- Pages rise in on navigation; the same page re-used with new params
            (another question, another conversation) doesn't re-animate. -->
@@ -39,6 +41,6 @@ const auth = useAuthStore()
         </Transition>
       </RouterView>
     </main>
-    <AppFooter />
+    <AppFooter v-if="!focusMode" />
   </div>
 </template>

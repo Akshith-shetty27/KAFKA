@@ -20,5 +20,7 @@ REST_FRAMEWORK = {
     **REST_FRAMEWORK,  # noqa: F405
     "DEFAULT_THROTTLE_RATES": {"auth": "1000/min", "auth_refresh": "1000/min", "assistant": "1000/min", "prep_plan": "1000/min",
                                "prep_lesson": "1000/min", "answer_check": "1000/min", "transcribe": "1000/min",
-                               "submission": "1000/min"},
+                               "submission": "1000/min",
+                               "interview_start": "1000/min", "interview_answer": "1000/min",
+                               "interview_speech": "1000/min"},
 }
