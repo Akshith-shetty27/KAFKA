@@ -13,6 +13,7 @@ import { onMounted } from 'vue'
 import ActivityPanel from '@/components/dashboard/ActivityPanel.vue'
 import DashboardPanel from '@/components/dashboard/DashboardPanel.vue'
 import RecentQuestions from '@/components/dashboard/RecentQuestions.vue'
+import RevisitPanel from '@/components/dashboard/RevisitPanel.vue'
 import RecommendedTopics from '@/components/dashboard/RecommendedTopics.vue'
 import StatsRow from '@/components/dashboard/StatsRow.vue'
 import TodayPlan from '@/components/dashboard/TodayPlan.vue'
@@ -32,6 +33,7 @@ const plan = useAsync(() => progressApi.plan())
 const activity = useAsync(() => progressApi.activity(90))
 const recent = useAsync(() => progressApi.recent(6))
 const topics = useAsync(() => catalogApi.topics())
+const revisits = useAsync(() => progressApi.revisits())
 
 onMounted(() => {
   summary.run()
@@ -39,6 +41,7 @@ onMounted(() => {
   activity.run()
   recent.run()
   topics.run()
+  revisits.run()
 })
 </script>
 
@@ -54,6 +57,23 @@ onMounted(() => {
       </div>
       <StatsRow v-else :summary="summary.data.value" />
     </section>
+
+    <!-- Revisit: solved questions coming back to be done again from memory -->
+    <DashboardPanel
+      v-reveal
+      class="mt-20"
+      title="Revisit today"
+      :loading="!revisits.data.value && !revisits.error.value"
+      :error="revisits.error.value"
+      @retry="revisits.run"
+    >
+      <template v-if="revisits.data.value" #aside>
+        <span class="k-eyebrow text-muted">
+          {{ revisits.data.value.due_count }} due<template v-if="revisits.data.value.upcoming_week"> · {{ revisits.data.value.upcoming_week }} this week</template>
+        </span>
+      </template>
+      <RevisitPanel v-if="revisits.data.value" :data="revisits.data.value" />
+    </DashboardPanel>
 
     <!-- Tracks -->
     <DashboardPanel

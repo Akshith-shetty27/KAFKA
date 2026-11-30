@@ -71,6 +71,16 @@ export const progressApi = {
     const { data } = await http.post(`${q(slug)}/submissions/${id}/explain/`, { explanation }, { timeout: 60000 })
     return data
   },
+  /** Questions due for a revisit: { today, due_count, due: [{ question, due_on, days_until, stage, … }], upcoming_week, next_due_on, total } */
+  async revisits() {
+    const { data } = await http.get('/progress/revisits/')
+    return data
+  },
+  /** Did a due question again from memory → { revisit } (remembered: false = "I need another look"). */
+  async revisit(slug, remembered) {
+    const { data } = await http.post(`${q(slug)}/revisit/`, { remembered })
+    return data
+  },
   /** Forget my progress on this question (history is kept). */
   async reset(slug) {
     await http.delete(`${q(slug)}/progress/`)

@@ -1,7 +1,8 @@
 <script setup>
 /**
  * Mock interview: choose a length (30 or 45 minutes) and start. Below: past
- * interviews with their scores (and any unfinished one to resume).
+ * interviews with their scores (and any unfinished one to resume); the × on a
+ * row deletes that interview, so the list doesn't pile up.
  */
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -9,14 +10,17 @@ import { useRouter } from 'vue-router'
 import KButton from '@/components/ui/KButton.vue'
 import KErrorState from '@/components/ui/KErrorState.vue'
 import KIcon from '@/components/ui/KIcon.vue'
-import { enterFullscreen, exitFullscreen } from '@/composables/useFocusMode'
+import { confirmDialog } from '@/composables/useConfirm'
+import { activeInterviewId, enterFullscreen, exitFullscreen, forgetActiveInterview } from '@/composables/useFocusMode'
 import { useToast } from '@/composables/useToast'
 import { toApiError } from '@/services/http'
 import { interviewsApi } from '@/services/interviews.api'
+import { useAuthStore } from '@/stores/auth'
 import { longDate } from '@/utils/format'
 
 const router = useRouter()
 const toast = useToast()
+const auth = useAuthStore()
 
 const LENGTHS = [
   { value: 'short', minutes: 30, rounds: ['Warm-up', '1 coding problem', '3 Core CS questions', '1 HR question'] },
@@ -49,6 +53,28 @@ async function start() {
     toast.error(`Couldn't start the interview: ${(err.apiError ?? toApiError(err)).message}`)
   } finally {
     starting.value = false
+  }
+}
+
+const deleting = ref(null)
+async function remove(i) {
+  const ok = await confirmDialog({
+    title: 'Delete this interview?',
+    message: `The ${i.length === 'full' ? '45' : '30'}-minute interview from ${longDate(i.created_at.slice(0, 10))}, with its answers and report card, will be deleted. This can’t be undone.`,
+    confirmLabel: 'Delete',
+    tone: 'danger',
+  })
+  if (!ok) return
+  deleting.value = i.id
+  try {
+    await interviewsApi.remove(i.id)
+    history.value = history.value.filter((x) => x.id !== i.id)
+    if (String(activeInterviewId(auth.user?.id)) === String(i.id)) forgetActiveInterview()
+    toast.success('Interview deleted.')
+  } catch (err) {
+    toast.error(`Couldn't delete the interview: ${(err.apiError ?? toApiError(err)).message}`)
+  } finally {
+    deleting.value = null
   }
 }
 
@@ -122,10 +148,10 @@ const READINESS = {
       <KErrorState v-if="historyError" class="mt-5" :message="historyError.message" :retryable="false" />
       <p v-else-if="history && !history.length" class="mt-5 text-sm text-muted">No interviews yet. Your first report card will appear here.</p>
       <ul v-else-if="history" class="mt-5 divide-y divide-rule-soft border-y border-rule-soft">
-        <li v-for="i in history" :key="i.id">
+        <li v-for="i in history" :key="i.id" class="flex items-center gap-2 transition-opacity" :class="deleting === i.id ? 'opacity-40' : ''">
           <RouterLink
             :to="{ name: 'interview-session', params: { id: i.id } }"
-            class="flex flex-wrap items-center gap-x-6 gap-y-1 py-4 transition-colors hover:bg-surface sm:px-2"
+            class="flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-1 py-4 transition-colors hover:bg-surface sm:px-2"
           >
             <span class="w-28 font-mono text-xs text-muted">{{ longDate(i.created_at.slice(0, 10)) }}</span>
             <span class="min-w-0 flex-1 text-sm">
@@ -140,6 +166,16 @@ const READINESS = {
             <span v-else class="text-xs text-muted">Report pending</span>
             <KIcon name="arrow-right" :size="14" class="text-muted" />
           </RouterLink>
+          <button
+            type="button"
+            class="flex size-9 shrink-0 items-center justify-center text-muted transition-colors hover:bg-danger/10 hover:text-danger disabled:opacity-50"
+            :aria-label="`Delete the interview from ${longDate(i.created_at.slice(0, 10))}`"
+            :title="'Delete this interview'"
+            :disabled="deleting === i.id"
+            @click="remove(i)"
+          >
+            <KIcon name="close" :size="15" />
+          </button>
         </li>
       </ul>
     </section>

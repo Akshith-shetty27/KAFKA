@@ -12,6 +12,7 @@ import { useRoute } from 'vue-router'
 
 import AssistantDrawer from '@/components/assistant/AssistantDrawer.vue'
 import AnswerPractice from '@/components/question/AnswerPractice.vue'
+import RevisitBanner from '@/components/question/RevisitBanner.vue'
 import ExampleList from '@/components/question/ExampleList.vue'
 import McqOptions from '@/components/question/McqOptions.vue'
 import QuestionMobileBar from '@/components/question/QuestionMobileBar.vue'
@@ -122,6 +123,20 @@ const resetProgress = () =>
     justCompleted.value = false
   })
 
+// Revisit: shown while due, and (once done) for the rest of the visit, with when it comes back.
+// (Its own ref: the question data isn't deeply reactive, so updating it in place wouldn't redraw.)
+const revisit = ref(null)
+const revisitDone = ref(false)
+watch(question, (q) => {
+  revisit.value = q?.revisit ?? null
+  revisitDone.value = false
+})
+const showRevisit = computed(() => Boolean(revisit.value && (revisit.value.due || revisitDone.value)))
+function onRevisited(next) {
+  revisit.value = next
+  revisitDone.value = true
+}
+
 // An accepted submission completed the question (the workspace already showed the toast).
 function onSolved(p) {
   progress.value = p
@@ -228,6 +243,15 @@ watch(slug, () => (askOpen.value = false))
           >
             {{ question.title }}
           </h1>
+
+          <RevisitBanner
+            v-if="showRevisit"
+            :slug="question.slug"
+            :kind="question.question_type"
+            :revisit="revisit"
+            :completed-at="progress?.completed_at"
+            @updated="onRevisited"
+          />
 
           <!-- Statement -->
           <section class="mt-10">
@@ -345,8 +369,10 @@ watch(slug, () => (askOpen.value = false))
               :slug="question.slug"
               :judge="question.coding.judge"
               :next-slug="question.navigation.next"
+              :fresh="Boolean(revisit?.due)"
               class="lg:flex-1"
               @solved="onSolved"
+              @revisited="onRevisited"
             />
           </div>
         </div>

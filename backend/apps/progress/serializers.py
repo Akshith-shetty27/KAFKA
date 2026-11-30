@@ -78,3 +78,26 @@ class SubmissionSerializer(serializers.ModelSerializer):
 
 class ExplanationInputSerializer(serializers.Serializer):
     explanation = serializers.CharField(trim_whitespace=True, allow_blank=True)
+
+
+class RevisitInputSerializer(serializers.Serializer):
+    remembered = serializers.BooleanField()
+
+
+class RevisitItemSerializer(serializers.Serializer):
+    question = QuestionSummarySerializer()
+    due = serializers.BooleanField()
+    due_on = serializers.CharField()
+    days_until = serializers.IntegerField()
+    stage = serializers.IntegerField()
+    review_count = serializers.IntegerField()
+    last_reviewed_on = serializers.CharField(allow_null=True)
+
+
+class RevisitsSerializer(serializers.Serializer):
+    today = serializers.CharField()
+    due_count = serializers.IntegerField()
+    due = RevisitItemSerializer(many=True)
+    upcoming_week = serializers.IntegerField()
+    next_due_on = serializers.DateField(allow_null=True)
+    total = serializers.IntegerField()

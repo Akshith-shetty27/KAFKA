@@ -5,7 +5,8 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.progress.models import QuestionProgress
+from apps.progress.models import QuestionProgress, Revisit
+from apps.progress.selectors import local_today, revisit_state
 
 from . import selectors
 from .models import Category, Pattern
@@ -68,6 +69,7 @@ class QuestionDetailView(APIView):
         if question is None:
             raise Http404
         progress = QuestionProgress.objects.filter(user=request.user, question=question).first()
+        revisit = revisit_state(Revisit.objects.filter(user=request.user, question=question).first(), local_today(request.user))
         serializer = QuestionDetailSerializer(
             question,
             context={
@@ -77,7 +79,7 @@ class QuestionDetailView(APIView):
                 "preferred_language": request.user.profile.preferred_language,
             },
         )
-        return Response(serializer.data)
+        return Response({**serializer.data, "revisit": revisit})
 
 
 class CatalogStatsView(APIView):

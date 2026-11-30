@@ -6,6 +6,8 @@ Three tables:
 * `ActivityEvent` — an append-only *history* of what happened and when.
   Daily activity, streaks and answer accuracy are computed from it, so no
   counters are stored twice.
+* `Revisit` — spaced repetition: when a solved question comes back to be
+  done again from memory.
 * `Submission` — every "Submit" of code on a coding question, with its
   result. An accepted submission completes the question; the activity heatmap
   counts the questions solved per day from it.
@@ -131,3 +133,32 @@ class Submission(models.Model):
 
     def __str__(self):
         return f"{self.user} · {self.question} · {self.result}"
+
+
+class Revisit(models.Model):
+    """
+    Spaced repetition for a solved coding problem or understood Core CS question: it comes back
+    after 3, 7, 21 and then every 60 days (1 day first if it was a struggle). Done again from
+    memory → the next, longer gap; "I need another look" → back tomorrow, from the start.
+    """
+
+    INTERVALS = (3, 7, 21, 60)
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="revisits")
+    question = models.ForeignKey(Question, on_delete=models.CASCADE, related_name="revisits")
+    stage = models.PositiveSmallIntegerField(default=0, help_text="How many revisits in a row went well.")
+    due_on = models.DateField(help_text="In the student's own timezone.")
+    last_reviewed_on = models.DateField(null=True, blank=True)
+    review_count = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "question"], name="one_revisit_per_user_question")]
+        indexes = [models.Index(fields=["user", "due_on"])]
+
+    def __str__(self):
+        return f"{self.user} · {self.question} · due {self.due_on}"
+
+    @classmethod
+    def interval(cls, stage: int) -> int:
+        return cls.INTERVALS[min(stage, len(cls.INTERVALS) - 1)]

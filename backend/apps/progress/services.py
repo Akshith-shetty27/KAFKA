@@ -4,7 +4,7 @@ explicitly, so a request can only ever change its own records.
 """
 
 from dataclasses import dataclass
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 
 from django.db import transaction
 from django.utils import timezone
@@ -12,7 +12,7 @@ from rest_framework.exceptions import ValidationError
 
 from apps.catalog.models import Question, QuestionOption, QuestionType
 
-from .models import ActivityEvent, QuestionProgress, Submission
+from .models import ActivityEvent, QuestionProgress, Revisit, Submission
 
 Status = QuestionProgress.Status
 Event = ActivityEvent.Type
@@ -120,12 +120,53 @@ def mark_completed(user, question: Question) -> QuestionProgress:
             progress.completed_at = now
             progress.save()
             log_event(user, Event.COMPLETED, question=question)
+            schedule_revisit(user, question)
     return progress
 
 
 def reset_progress(user, question: Question) -> None:
-    """Forget the user's state on a question. History (events) is kept."""
+    """Forget the user's state on a question (and its revisit schedule). History (events) is kept."""
     QuestionProgress.objects.filter(user=user, question=question).delete()
+    Revisit.objects.filter(user=user, question=question).delete()
+
+
+# --- revisits (spaced repetition) -----------------------------------------------------------------
+
+REVISIT_TYPES = (QuestionType.CODING, QuestionType.CONCEPT)
+
+
+def local_today(user):
+    return timezone.now().astimezone(user.profile.tzinfo).date()
+
+
+def schedule_revisit(user, question: Question) -> Revisit | None:
+    """First solve: the question comes back in 3 days — or tomorrow if it took two or more failed tries."""
+    if question.question_type not in REVISIT_TYPES:
+        return None
+    failed = Submission.objects.filter(user=user, question=question).exclude(result=Submission.Result.ACCEPTED).count()
+    days = 1 if failed >= 2 else Revisit.interval(0)
+    revisit, _ = Revisit.objects.update_or_create(
+        user=user, question=question, defaults={"stage": 0, "due_on": local_today(user) + timedelta(days=days)}
+    )
+    return revisit
+
+
+def complete_revisit(user, question: Question, *, remembered: bool) -> Revisit:
+    """A due revisit was done: remembered → next, longer gap; not → back tomorrow, from the start."""
+    revisit = Revisit.objects.filter(user=user, question=question).first()
+    today = local_today(user)
+    if revisit is None or revisit.due_on > today:
+        raise ValidationError("This question isn't due for a revisit yet.")
+    if remembered:
+        revisit.stage += 1
+        revisit.due_on = today + timedelta(days=Revisit.interval(revisit.stage))
+    else:
+        revisit.stage = 0
+        revisit.due_on = today + timedelta(days=1)
+    revisit.last_reviewed_on = today
+    revisit.review_count += 1
+    revisit.save()
+    return revisit
 
 
 @dataclass
@@ -133,6 +174,7 @@ class SubmissionResult:
     submission: Submission
     progress: QuestionProgress | None
     first_solve: bool  # this submission completed the question
+    revisit: Revisit | None = None  # set when it completed a due revisit
 
 
 def record_submission(user, question: Question, *, language, code, result, passed, total, runtime_ms=None):
@@ -161,7 +203,13 @@ def record_submission(user, question: Question, *, language, code, result, passe
         )
         progress = QuestionProgress.objects.filter(user=user, question=question).first()
         first_solve = False
+        revisit = None
         if result == Submission.Result.ACCEPTED and (progress is None or progress.status != Status.COMPLETED):
             progress = mark_completed(user, question)
             first_solve = True
-    return SubmissionResult(submission=submission, progress=progress, first_solve=first_solve)
+        elif result == Submission.Result.ACCEPTED:
+            # Solved again from memory while it was due: that's a successful revisit.
+            due = Revisit.objects.filter(user=user, question=question, due_on__lte=local_today(user)).exists()
+            if due:
+                revisit = complete_revisit(user, question, remembered=True)
+    return SubmissionResult(submission=submission, progress=progress, first_solve=first_solve, revisit=revisit)

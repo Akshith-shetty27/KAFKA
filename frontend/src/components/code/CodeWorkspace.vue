@@ -30,8 +30,10 @@ const props = defineProps({
   nextSlug: { type: String, default: null },
   /** Inside a mock interview: Submit hands the solution to the interview (no celebration). */
   interview: { type: Boolean, default: false },
+  /** A revisit: start from the starter code, not the saved draft (solve it again from memory). */
+  fresh: { type: Boolean, default: false },
 })
-const emit = defineEmits(['solved', 'submitted', 'skip'])
+const emit = defineEmits(['solved', 'submitted', 'skip', 'revisited'])
 
 async function skipProblem() {
   const ok = await confirmDialog({
@@ -66,7 +68,7 @@ function write(key, value) {
 
 const language = ref(LANGUAGES.some((l) => l.value === read(LANG_KEY)) ? read(LANG_KEY) : 'python')
 const starter = (lang) => props.judge.starter?.[lang] ?? ''
-const code = ref(read(draftKey(language.value)) ?? starter(language.value))
+const code = ref((props.fresh ? null : read(draftKey(language.value))) ?? starter(language.value))
 
 watch(language, (lang, previous) => {
   write(draftKey(previous), code.value === starter(previous) ? null : code.value)
@@ -198,6 +200,7 @@ async function store(result) {
       autoReview.value = false
     }
     if (outcome.first_solve) emit('solved', outcome.progress)
+    if (outcome.revisit && !outcome.revisit.due) emit('revisited', outcome.revisit)
     if (result.verdict === 'accepted' && !props.interview) await celebrate(result, outcome.first_solve)
   } catch (err) {
     // Show the specific reason (a field message) rather than the generic "correct the highlighted fields".

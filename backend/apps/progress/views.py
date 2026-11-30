@@ -10,7 +10,7 @@ from apps.catalog.selectors import published_questions
 from apps.catalog.serializers import ProgressStateSerializer
 
 from . import selectors, services
-from .models import Submission
+from .models import Revisit, Submission
 from .serializers import (
     ActivityQuerySerializer,
     HeatmapQuerySerializer,
@@ -21,6 +21,8 @@ from .serializers import (
     RecentProgressSerializer,
     RecentQuerySerializer,
     ExplanationInputSerializer,
+    RevisitInputSerializer,
+    RevisitsSerializer,
     SubmissionInputSerializer,
     SubmissionSerializer,
 )
@@ -140,6 +142,7 @@ class SubmissionListView(APIView):
                 "submission": SubmissionSerializer(outcome.submission).data,
                 "progress": ProgressStateSerializer(outcome.progress).data if outcome.progress else None,
                 "first_solve": outcome.first_solve,
+                "revisit": _revisit_of(request.user, question),
             },
             status=status.HTTP_201_CREATED,
         )
@@ -209,3 +212,26 @@ class AIUnavailable(APIException):
     def __init__(self, exc: LLMError):
         super().__init__(detail=exc.user_message, code="ai_unavailable")
         self.status_code = 503 if exc.retryable else 502
+
+
+def _revisit_of(user, question):
+    revisit = Revisit.objects.filter(user=user, question=question).first()
+    return selectors.revisit_state(revisit, services.local_today(user))
+
+
+class RevisitListView(APIView):
+    """GET /progress/revisits/ — questions due for a revisit today, and what's coming up."""
+
+    def get(self, request):
+        return Response(RevisitsSerializer(selectors.revisits(request.user)).data)
+
+
+class QuestionRevisitView(APIView):
+    """POST /questions/{slug}/revisit/ {remembered} — I did this due question again from memory (or need another look)."""
+
+    def post(self, request, slug):
+        question = _get_question(slug)
+        payload = RevisitInputSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        services.complete_revisit(request.user, question, remembered=payload.validated_data["remembered"])
+        return Response({"revisit": _revisit_of(request.user, question)})

@@ -15,7 +15,7 @@ from django.utils import timezone
 from apps.catalog import selectors as catalog_selectors
 from apps.catalog.models import Category
 
-from .models import ActivityEvent, QuestionProgress, Submission
+from .models import ActivityEvent, QuestionProgress, Revisit, Submission
 
 Status = QuestionProgress.Status
 Event = ActivityEvent.Type
@@ -397,3 +397,40 @@ def insights(user) -> dict:
         )
 
     return {"difficulty": difficulty, "topics": topics, "focus_areas": focus_areas(topics)}
+
+
+# --- revisits ---------------------------------------------------------------------------------------
+
+
+def revisit_state(revisit: Revisit | None, today: date) -> dict | None:
+    """What a question page and the dashboard show about one question's revisit schedule."""
+    if revisit is None:
+        return None
+    return {
+        "due": revisit.due_on <= today,
+        "due_on": revisit.due_on.isoformat(),
+        "days_until": (revisit.due_on - today).days,
+        "stage": revisit.stage,
+        "review_count": revisit.review_count,
+        "last_reviewed_on": revisit.last_reviewed_on.isoformat() if revisit.last_reviewed_on else None,
+    }
+
+
+def revisits(user, limit: int = 8) -> dict:
+    """Questions due for a revisit today (most overdue first), and what's coming up."""
+    today = local_today(user)
+    mine = Revisit.objects.filter(user=user, question__is_published=True)
+    due = list(
+        mine.filter(due_on__lte=today)
+        .select_related("question__topic__category")
+        .order_by("due_on", "id")[:limit]
+    )
+    upcoming = mine.filter(due_on__gt=today)
+    return {
+        "today": today.isoformat(),
+        "due_count": mine.filter(due_on__lte=today).count(),
+        "due": [{"question": r.question, **revisit_state(r, today)} for r in due],
+        "upcoming_week": upcoming.filter(due_on__lte=today + timedelta(days=7)).count(),
+        "next_due_on": (upcoming.order_by("due_on").values_list("due_on", flat=True).first() or None),
+        "total": mine.count(),
+    }
