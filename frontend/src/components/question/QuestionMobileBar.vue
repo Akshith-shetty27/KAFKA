@@ -16,7 +16,8 @@ const props = defineProps({
 const emit = defineEmits(['complete', 'ask'])
 
 const status = computed(() => props.progress?.status ?? null)
-const canComplete = computed(() => props.question.question_type !== 'mcq' && status.value !== 'completed')
+// MCQs complete by a correct answer, coding problems by an accepted submission.
+const canComplete = computed(() => props.question.question_type === 'concept' && status.value !== 'completed')
 const statusLabel = computed(() => {
   if (status.value === 'completed') return 'Completed'
   if (props.question.question_type === 'mcq') return props.progress?.answer_count ? 'Not yet correct' : 'Not answered'

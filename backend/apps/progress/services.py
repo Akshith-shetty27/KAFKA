@@ -12,7 +12,7 @@ from rest_framework.exceptions import ValidationError
 
 from apps.catalog.models import Question, QuestionOption, QuestionType
 
-from .models import ActivityEvent, QuestionProgress
+from .models import ActivityEvent, QuestionProgress, Submission
 
 Status = QuestionProgress.Status
 Event = ActivityEvent.Type
@@ -126,3 +126,42 @@ def mark_completed(user, question: Question) -> QuestionProgress:
 def reset_progress(user, question: Question) -> None:
     """Forget the user's state on a question. History (events) is kept."""
     QuestionProgress.objects.filter(user=user, question=question).delete()
+
+
+@dataclass
+class SubmissionResult:
+    submission: Submission
+    progress: QuestionProgress | None
+    first_solve: bool  # this submission completed the question
+
+
+def record_submission(user, question: Question, *, language, code, result, passed, total, runtime_ms=None):
+    """Store a "Submit" of code; an accepted one completes the question.
+
+    `total` must be the problem's full test count and "accepted" must mean all
+    of them passed — the browser can't submit a partial run as a solve.
+    """
+    if question.question_type != QuestionType.CODING or not hasattr(question, "coding"):
+        raise ValidationError({"question": ["Only coding questions take code submissions."]})
+    expected_total = len(question.coding.judge.get("cases", []))
+    if total != expected_total:
+        # Usually a page opened before the problem's tests were updated: its browser ran the old set.
+        raise ValidationError({"total": [
+            "This problem's tests were updated after you opened it. Reload the page and submit again."
+        ]})
+    if passed > total:
+        raise ValidationError({"passed": ["Can't pass more tests than there are."]})
+    if (result == Submission.Result.ACCEPTED) != (passed == total):
+        raise ValidationError({"result": ["Accepted means every test passed."]})
+
+    with transaction.atomic():
+        submission = Submission.objects.create(
+            user=user, question=question, language=language, code=code, result=result,
+            passed=passed, total=total, runtime_ms=runtime_ms,
+        )
+        progress = QuestionProgress.objects.filter(user=user, question=question).first()
+        first_solve = False
+        if result == Submission.Result.ACCEPTED and (progress is None or progress.status != Status.COMPLETED):
+            progress = mark_completed(user, question)
+            first_solve = True
+    return SubmissionResult(submission=submission, progress=progress, first_solve=first_solve)

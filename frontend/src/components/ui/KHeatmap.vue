@@ -1,8 +1,12 @@
 <script setup>
 /**
  * Year-at-a-glance activity grid: one column per week (Monday first), one
- * square per day, teal intensity by number of questions practised.
- * series: [{ date: 'YYYY-MM-DD', questions, completed?, answered? }] oldest → newest (zero-filled).
+ * square per day.
+ * series: [{ date: 'YYYY-MM-DD', <valueKey>: number, completed?, answered? }] oldest → newest (zero-filled).
+ *
+ * Palettes:
+ *   'practice' (default) — teal intensity by questions practised
+ *   'solved'             — coding problems solved: 1 green, 2 blue, 3+ gold; empty days outlined
  *
  * `interactive`: one keyboard tab stop for the whole grid (arrow keys move
  * between days, Home/End jump to the ends); hovering or clicking a square
@@ -18,7 +22,13 @@ const props = defineProps({
   interactive: { type: Boolean, default: false },
   /** Square size in px (gap stays 3px). */
   cell: { type: Number, default: 11 },
+  valueKey: { type: String, default: 'questions' },
+  palette: { type: String, default: 'practice' },
+  /** What one unit is, for tooltips and the readout ("question", "problem"). */
+  noun: { type: String, default: 'question' },
+  verb: { type: String, default: 'practised' },
 })
+const value = (day) => day?.[props.valueKey] ?? 0
 
 const cellStyle = computed(() => ({ width: `${props.cell}px`, height: `${props.cell}px` }))
 
@@ -47,9 +57,19 @@ function onKey(event) {
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 
-const LEVEL_CLASS = ['bg-rule-soft', 'bg-accent/30', 'bg-accent/55', 'bg-accent/80', 'bg-accent']
+const PRACTICE = ['bg-rule-soft', 'bg-accent/30', 'bg-accent/55', 'bg-accent/80', 'bg-accent']
+// Solved: fixed hues (not theme tokens) so the meaning reads the same in every theme;
+// green-600, blue-600 and dark goldenrod keep ≥3:1 against both the light and dark backgrounds.
+const SOLVED = ['border border-rule-soft', 'bg-[#16a34a]', 'bg-[#2563eb]', 'bg-[#b8860b]']
+const LEVEL_CLASS = computed(() => (props.palette === 'solved' ? SOLVED : PRACTICE))
+const legend = computed(() =>
+  props.palette === 'solved'
+    ? [{ cls: SOLVED[0], text: '0' }, { cls: SOLVED[1], text: '1' }, { cls: SOLVED[2], text: '2' }, { cls: SOLVED[3], text: '3+' }]
+    : null,
+)
 function level(n) {
   if (n <= 0) return 0
+  if (props.palette === 'solved') return Math.min(n, 3)
   if (n <= 2) return 1
   if (n <= 5) return 2
   if (n <= 9) return 3
@@ -76,19 +96,22 @@ const weeks = computed(() => {
 })
 
 /** Month label above the first week that contains the 1st of a month. */
-const monthLabels = computed(() =>
-  weeks.value.map((week, i) => {
+const monthLabels = computed(() => {
+  const labels = weeks.value.map((week, i) => {
     const firstOfMonth = week.find((d) => d && d.date.endsWith('-01'))
     if (firstOfMonth) return parse(firstOfMonth.date).toLocaleDateString('en', { month: 'short' })
     return i === 0 && week.find(Boolean) ? parse(week.find(Boolean).date).toLocaleDateString('en', { month: 'short' }) : ''
-  }),
-)
+  })
+  // The partial first month's label would collide with the next month's ("NovDec"): drop it.
+  if (labels[0] && (labels[1] || labels[2])) labels[0] = ''
+  return labels
+})
 
 const summary = computed(() => {
-  const active = props.series.filter((d) => d.questions > 0)
-  const best = active.reduce((b, d) => (d.questions > (b?.questions ?? 0) ? d : b), null)
+  const active = props.series.filter((d) => value(d) > 0)
+  const best = active.reduce((b, d) => (value(d) > value(b) ? d : b), null)
   return `${props.label}: ${active.length} active days in the last ${props.series.length} days${
-    best ? `; busiest day ${longDate(best.date)} with ${best.questions}` : ''
+    best ? `; busiest day ${longDate(best.date)} with ${value(best)}` : ''
   }.`
 })
 </script>
@@ -118,11 +141,11 @@ const summary = computed(() => {
               class="transition-[outline-color]"
               :style="cellStyle"
               :class="[
-                day ? LEVEL_CLASS[level(day.questions)] : 'bg-transparent',
+                day ? LEVEL_CLASS[level(value(day))] : 'bg-transparent',
                 interactive && day && series.indexOf(day) === selected ? 'outline-2 outline-offset-1 outline-fg' : '',
                 interactive && day ? 'cursor-pointer' : '',
               ]"
-              :title="day ? `${longDate(day.date)}: ${plural(day.questions, 'question')}` : undefined"
+              :title="day ? `${longDate(day.date)}: ${plural(value(day), noun)} ${verb}` : undefined"
               @mouseenter="select(day)"
               @click="select(day)"
             />
@@ -133,11 +156,17 @@ const summary = computed(() => {
     <p v-if="interactive && selectedDay" class="mt-4 min-h-[1.5rem] text-sm" aria-live="polite">
       <span class="font-medium">{{ longDate(selectedDay.date) }}</span>
       <span class="text-muted">
-        · {{ plural(selectedDay.questions, 'question') }} practised<template v-if="selectedDay.completed !== undefined">
+        · {{ plural(value(selectedDay), noun) }} {{ verb }}<template v-if="selectedDay.completed !== undefined">
           · {{ selectedDay.completed }} completed · {{ plural(selectedDay.answered ?? 0, 'answer') }}</template>
       </span>
     </p>
-    <figcaption class="mt-3 flex items-center justify-end gap-2 font-mono text-[10px] text-muted" aria-hidden="true">
+    <figcaption v-if="legend" class="mt-3 flex flex-wrap items-center justify-end gap-x-3 gap-y-1 font-mono text-[10px] text-muted" aria-hidden="true">
+      <span v-for="item in legend" :key="item.text" class="inline-flex items-center gap-1.5">
+        <span class="size-[11px]" :class="item.cls" />{{ item.text }}
+      </span>
+      <span>{{ noun }}s a day</span>
+    </figcaption>
+    <figcaption v-else class="mt-3 flex items-center justify-end gap-2 font-mono text-[10px] text-muted" aria-hidden="true">
       Less
       <span v-for="c in LEVEL_CLASS" :key="c" class="size-[11px]" :class="c" />
       More

@@ -22,6 +22,8 @@ const emit = defineEmits(['complete', 'reset', 'ask'])
 
 const status = computed(() => props.progress?.status ?? null)
 const isMcq = computed(() => props.question.question_type === 'mcq')
+// Coding problems are completed by an accepted submission in the workspace, not by hand.
+const isJudged = computed(() => props.question.question_type === 'coding' && Boolean(props.question.coding?.judge?.cases?.length))
 const completeLabel = computed(() => (props.question.question_type === 'concept' ? 'Mark as understood' : 'Mark as solved'))
 </script>
 
@@ -61,10 +63,11 @@ const completeLabel = computed(() => (props.question.question_type === 'concept'
       </p>
 
       <div class="mt-6 flex flex-col gap-3">
-        <KButton v-if="!isMcq && status !== 'completed'" block :loading="busy" icon="check" @click="emit('complete')">
+        <KButton v-if="!isMcq && !isJudged && status !== 'completed'" block :loading="busy" icon="check" @click="emit('complete')">
           {{ completeLabel }}
         </KButton>
         <p v-if="isMcq && status !== 'completed'" class="text-sm text-muted">Answer correctly to complete this question.</p>
+        <p v-if="isJudged && status !== 'completed'" class="text-sm text-muted">Submit a solution that passes every test to complete it.</p>
         <button
           v-if="progress"
           type="button"

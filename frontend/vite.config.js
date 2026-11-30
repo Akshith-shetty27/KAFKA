@@ -14,11 +14,12 @@ export default defineConfig(({ mode }) => {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },
     build: {
-      // The only chunk over Vite's 500 KB default is three.js itself (~543 KB,
-      // 134 KB gzip), shared by the landing planet and the sign-in robot and
-      // lazy-loaded after first paint — never inside the app. Any other chunk
+      // Two chunks pass Vite's 500 KB default, both lazy-loaded where needed:
+      // three.js (~543 KB, 134 KB gzip — landing planet and sign-in robot) and
+      // the code workspace (~572 KB, 198 KB gzip — CodeMirror with Python and
+      // JavaScript grammars, loaded only on coding problems). Anything else
       // growing this large still warns.
-      chunkSizeWarningLimit: 560,
+      chunkSizeWarningLimit: 600,
     },
     server: {
       port: 5174,

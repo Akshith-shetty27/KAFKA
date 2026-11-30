@@ -15,7 +15,7 @@ from django.utils import timezone
 from apps.catalog import selectors as catalog_selectors
 from apps.catalog.models import Category
 
-from .models import ActivityEvent, QuestionProgress
+from .models import ActivityEvent, QuestionProgress, Submission
 
 Status = QuestionProgress.Status
 Event = ActivityEvent.Type
@@ -166,6 +166,43 @@ def daily_activity(user, days: int) -> list[dict]:
             }
         )
     return series
+
+
+# --- coding heatmap -------------------------------------------------------------------
+
+
+def solved_heatmap(user, days: int = 365) -> dict:
+    """Coding questions solved (accepted) per local day, oldest first, zero-filled.
+
+    A day counts the *distinct* questions with an accepted submission that day,
+    so re-submitting the same solution twice doesn't count twice.
+    """
+    tz = user.profile.tzinfo
+    today = local_today(user)
+    start = today - timedelta(days=days - 1)
+    accepted = Submission.objects.filter(user=user, result=Submission.Result.ACCEPTED)
+    rows = (
+        accepted.filter(created_at__gte=datetime.combine(start, time.min, tzinfo=tz))
+        .annotate(day=TruncDate("created_at", tzinfo=tz))
+        .values("day")
+        .annotate(solved=Count("question", distinct=True))
+    )
+    by_day = {row["day"]: row["solved"] for row in rows}
+    series = [
+        {"date": (start + timedelta(days=i)).isoformat(), "solved": by_day.get(start + timedelta(days=i), 0)}
+        for i in range(days)
+    ]
+    solve_streak = compute_streaks([d for d, n in by_day.items() if n], today)
+    return {
+        "days": days,
+        "today": today.isoformat(),
+        "series": series,
+        "solved_in_range": sum(by_day.values()),
+        "active_days": sum(1 for n in by_day.values() if n),
+        "total_solved": accepted.values("question").distinct().count(),
+        "current_streak": solve_streak.current,
+        "longest_streak": solve_streak.longest,
+    }
 
 
 # --- recent ------------------------------------------------------------------------

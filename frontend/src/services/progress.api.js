@@ -24,6 +24,11 @@ export const progressApi = {
     const { data } = await http.get('/progress/plan/')
     return data
   },
+  /** Coding problems solved per day: { days, today, series: [{ date, solved }], total_solved, active_days, current_streak, longest_streak } */
+  async heatmap(days = 365) {
+    const { data } = await http.get('/progress/heatmap/', { params: { days } })
+    return data
+  },
   /** { difficulty[], topics[] (with first-try accuracy), focus_areas[{ reason, topic }] } */
   async insights() {
     const { data } = await http.get('/progress/insights/')
@@ -44,6 +49,16 @@ export const progressApi = {
   /** Coding/concept → progress state */
   async complete(slug) {
     const { data } = await http.put(`${q(slug)}/progress/`, { status: 'completed' })
+    return data
+  },
+  /** My latest 20 code submissions on a coding question (newest first). */
+  async submissions(slug) {
+    const { data } = await http.get(`${q(slug)}/submissions/`)
+    return data
+  },
+  /** Store a "Submit" (run in the browser) → { submission, progress, first_solve }. Accepted completes the question. */
+  async submit(slug, payload) {
+    const { data } = await http.post(`${q(slug)}/submissions/`, payload)
     return data
   },
   /** Forget my progress on this question (history is kept). */

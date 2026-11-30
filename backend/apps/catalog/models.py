@@ -137,6 +137,9 @@ class CodingDetail(models.Model):
     approach = models.TextField(help_text="Markdown. How to think about the problem.")
     time_complexity = models.CharField(max_length=64, blank=True)
     space_complexity = models.CharField(max_length=64, blank=True)
+    # What the in-browser code runner needs: entry point, parameter kinds, test
+    # cases and starter code per language. Built by seed_content (apps/catalog/judge.py).
+    judge = models.JSONField(default=dict, blank=True)
 
     def __str__(self):
         return f"Coding detail: {self.question}"

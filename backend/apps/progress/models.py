@@ -1,11 +1,14 @@
 """
-Two tables, two jobs:
+Three tables:
 
 * `QuestionProgress` — the *current state* of one user on one question
   ("have I finished this?"). One row per (user, question).
 * `ActivityEvent` — an append-only *history* of what happened and when.
   Daily activity, streaks and answer accuracy are computed from it, so no
   counters are stored twice.
+* `Submission` — every "Submit" of code on a coding question, with its
+  result. An accepted submission completes the question; the activity heatmap
+  counts the questions solved per day from it.
 """
 
 from django.conf import settings
@@ -78,3 +81,48 @@ class ActivityEvent(models.Model):
 
     def __str__(self):
         return f"{self.user} · {self.event_type} · {self.created_at:%Y-%m-%d %H:%M}"
+
+
+class Submission(models.Model):
+    """One "Submit" of code on a coding question.
+
+    The code runs in the student's browser (never on the server); the browser
+    reports the result. A sandboxed server-side runner can replace that later
+    without changing this table.
+    """
+
+    class Language(models.TextChoices):
+        PYTHON = "python", "Python"
+        JAVASCRIPT = "javascript", "JavaScript"
+
+    class Result(models.TextChoices):
+        ACCEPTED = "accepted", "Accepted"
+        WRONG_ANSWER = "wrong_answer", "Wrong answer"
+        RUNTIME_ERROR = "runtime_error", "Runtime error"
+        TIME_LIMIT = "time_limit", "Time limit exceeded"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="submissions")
+    question = models.ForeignKey(Question, on_delete=models.CASCADE, related_name="submissions")
+    language = models.CharField(max_length=12, choices=Language.choices)
+    code = models.TextField()
+    result = models.CharField(max_length=16, choices=Result.choices)
+    passed = models.PositiveSmallIntegerField()
+    total = models.PositiveSmallIntegerField()
+    runtime_ms = models.FloatField(null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [
+            models.Index(fields=["user", "question", "-created_at"]),
+            models.Index(fields=["user", "result", "created_at"]),
+        ]
+        constraints = [
+            models.CheckConstraint(condition=Q(passed__lte=models.F("total")), name="submission_passed_le_total"),
+            models.CheckConstraint(
+                condition=~Q(result="accepted") | Q(passed=models.F("total")), name="accepted_submission_passed_all"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.user} · {self.question} · {self.result}"

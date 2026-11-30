@@ -18,6 +18,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from apps.catalog.content import aptitude, coding, core_cs
+from apps.catalog.content.bank.coding import all_problems
+from apps.catalog.judge import build_spec
 from apps.catalog.models import (
     Category,
     CodingDetail,
@@ -124,6 +126,12 @@ class Command(BaseCommand):
 
     # --- loaders --------------------------------------------------------------
 
+    def _bank(self):
+        """v2 bank problems by slug: they carry executable test cases (the plain content dicts don't)."""
+        if not hasattr(self, "_bank_cache"):
+            self._bank_cache = {p["slug"]: p for problems in all_problems().values() for p in problems}
+        return self._bank_cache
+
     def _load_patterns(self, patterns):
         result = {}
         for order, p in enumerate(patterns, start=1):
@@ -193,6 +201,7 @@ class Command(BaseCommand):
                     "approach": clean(q["approach"]),
                     "time_complexity": q.get("time", ""),
                     "space_complexity": q.get("space", ""),
+                    "judge": build_spec(self._bank().get(q["slug"], q)),
                 },
             )
         else:

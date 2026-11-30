@@ -1,12 +1,13 @@
 <script setup>
 /**
  * One question. Layout adapts to the type:
- *   coding  → statement, examples, constraints, approach (reveal), solution (reveal)
+ *   coding  → problem on the left (statement, examples, constraints, approach and solution
+ *             reveals), code workspace on the right (write, run, submit — completes on Accepted)
  *   mcq     → statement, options, server-graded result + explanation
  *   concept → statement, your answer (typed or spoken, AI feedback), model answer (reveal), SQL solution if any
  * Opening the page records an "attempt" for progress tracking.
  */
-import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import AssistantDrawer from '@/components/assistant/AssistantDrawer.vue'
@@ -28,6 +29,9 @@ import { catalogApi } from '@/services/catalog.api'
 import { progressApi } from '@/services/progress.api'
 import { useToast } from '@/composables/useToast'
 import { toApiError } from '@/services/http'
+
+// The editor (CodeMirror) and runner load only on coding problems.
+const CodeWorkspace = defineAsyncComponent(() => import('@/components/code/CodeWorkspace.vue'))
 
 const route = useRoute()
 const slug = computed(() => route.params.slug)
@@ -118,6 +122,13 @@ const resetProgress = () =>
     justCompleted.value = false
   })
 
+// An accepted submission completed the question (the workspace already showed the toast).
+function onSolved(p) {
+  progress.value = p
+  justCompleted.value = true
+}
+const isCoding = computed(() => question.value?.question_type === 'coding' && Boolean(question.value.coding?.judge?.cases?.length))
+
 // From the answer feedback: open the model answer and bring it into view.
 const modelAnswer = ref(null)
 async function compareWithModel() {
@@ -144,7 +155,7 @@ watch(slug, () => (askOpen.value = false))
 
 <template>
   <!-- pb-28 leaves room for the fixed mobile action bar -->
-  <div class="k-container pt-10 pb-28 lg:py-14">
+  <div class="k-container pt-10 pb-28 lg:py-14" :class="isCoding ? 'lg:max-w-[100rem]' : ''">
     <KErrorState
       v-if="detail.error.value && detail.error.value.status !== 404"
       :message="detail.error.value.message"
@@ -209,9 +220,12 @@ watch(slug, () => (askOpen.value = false))
       </nav>
       </div>
 
-      <div class="mt-8 grid grid-cols-1 gap-14 lg:grid-cols-12 lg:gap-12">
-        <article class="min-w-0 lg:col-span-8" :class="question.question_type === 'concept' ? 'k-reading' : ''">
-          <h1 class="k-display text-[clamp(2.25rem,5vw,3.75rem)] leading-[0.95] normal-case tracking-[-0.035em]">
+      <div class="mt-8 grid grid-cols-1 gap-14 lg:grid-cols-12" :class="isCoding ? 'lg:gap-8' : 'lg:gap-12'">
+        <article class="min-w-0" :class="[isCoding ? 'lg:col-span-5' : 'lg:col-span-8', question.question_type === 'concept' ? 'k-reading' : '']">
+          <h1
+            class="k-display leading-[0.95] normal-case tracking-[-0.035em]"
+            :class="isCoding ? 'text-[clamp(2rem,3.4vw,3rem)]' : 'text-[clamp(2.25rem,5vw,3.75rem)]'"
+          >
             {{ question.title }}
           </h1>
 
@@ -323,8 +337,22 @@ watch(slug, () => (askOpen.value = false))
           </template>
         </article>
 
-        <aside class="lg:col-span-4">
-          <div class="lg:sticky lg:top-28">
+        <!-- Coding: the workspace takes the right side; status and facts move under the problem. -->
+        <div v-if="isCoding" class="min-w-0 lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1">
+          <div class="flex flex-col lg:sticky lg:top-28 lg:h-[calc(100vh-8.5rem)]">
+            <CodeWorkspace
+              :key="question.slug"
+              :slug="question.slug"
+              :judge="question.coding.judge"
+              :next-slug="question.navigation.next"
+              class="lg:flex-1"
+              @solved="onSolved"
+            />
+          </div>
+        </div>
+
+        <aside :class="isCoding ? 'lg:col-span-5 lg:col-start-1' : 'lg:col-span-4'">
+          <div :class="isCoding ? '' : 'lg:sticky lg:top-28'">
             <QuestionAside
               :question="question"
               :progress="progress"

@@ -2,7 +2,8 @@
 /**
  * Progress analytics. Data:
  *   /progress/summary   → headline numbers, streak, per-track progress
- *   /progress/activity  → 365-day series for the heatmap
+ *   /progress/heatmap   → coding problems solved per day (green 1 · blue 2 · gold 3+)
+ *   /progress/activity  → 365-day series for the practice heatmap
  *   /progress/insights  → per-topic completion + first-try accuracy,
  *                         difficulty breakdown, focus areas
  */
@@ -24,9 +25,11 @@ import { longDate, percent } from '@/utils/format'
 
 const summary = useAsync(() => progressApi.summary())
 const activity = useAsync(() => progressApi.activity(365))
+const solved = useAsync(() => progressApi.heatmap(365))
 const insights = useAsync(() => progressApi.insights())
 onMounted(() => {
   summary.run()
+  solved.run()
   activity.run()
   insights.run()
 })
@@ -92,6 +95,47 @@ function focusReason(area) {
       Your graphs fill in as you practise.
       <RouterLink :to="{ name: 'prepare' }" class="ml-1 underline underline-offset-4 hover:text-fg">Pick a topic to start</RouterLink>.
     </KEmptyState>
+
+    <!-- Coding problems solved per day -->
+    <DashboardPanel
+      v-reveal
+      class="mt-20"
+      title="Coding problems solved"
+      :loading="!solved.data.value && !solved.error.value"
+      :error="solved.error.value"
+      @retry="solved.run"
+    >
+      <template v-if="solved.data.value">
+        <KHeatmap
+          :series="solved.data.value.series"
+          interactive
+          :cell="15"
+          value-key="solved"
+          palette="solved"
+          noun="problem"
+          verb="solved"
+          label="Coding problems solved per day, last 12 months"
+        />
+        <dl class="mt-8 grid grid-cols-2 gap-6 border-t border-rule-soft pt-6 sm:grid-cols-4">
+          <div>
+            <dt class="k-eyebrow text-muted">Solved in total</dt>
+            <dd class="k-serif mt-2 text-4xl"><KCountUp :value="solved.data.value.total_solved" /></dd>
+          </div>
+          <div>
+            <dt class="k-eyebrow text-muted">Days solving</dt>
+            <dd class="k-serif mt-2 text-4xl"><KCountUp :value="solved.data.value.active_days" /></dd>
+          </div>
+          <div>
+            <dt class="k-eyebrow text-muted">Current streak</dt>
+            <dd class="k-serif mt-2 text-4xl"><KCountUp :value="solved.data.value.current_streak" /></dd>
+          </div>
+          <div>
+            <dt class="k-eyebrow text-muted">Longest streak</dt>
+            <dd class="k-serif mt-2 text-4xl"><KCountUp :value="solved.data.value.longest_streak" /></dd>
+          </div>
+        </dl>
+      </template>
+    </DashboardPanel>
 
     <!-- Activity -->
     <DashboardPanel

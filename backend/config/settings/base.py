@@ -141,6 +141,7 @@ REST_FRAMEWORK = {
         "prep_lesson": env("PREP_LESSON_RATE", default="30/hour"),  # a plan item's notes + quiz, on first open
         "answer_check": env("ANSWER_CHECK_RATE", default="60/hour"),  # AI feedback on a typed/spoken practice answer
         "transcribe": env("TRANSCRIBE_RATE", default="60/hour"),  # voice answer → text (Whisper)
+        "submission": env("SUBMISSION_RATE", default="300/hour"),  # coding "Submit" (results stored)
     },
 }
 

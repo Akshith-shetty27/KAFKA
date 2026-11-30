@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from apps.catalog.serializers import ProgressStateSerializer, QuestionSummarySerializer, TopicSerializer
 
-from .models import QuestionProgress
+from .models import QuestionProgress, Submission
 
 
 class AnswerInputSerializer(serializers.Serializer):
@@ -52,3 +52,24 @@ class PlanSerializer(serializers.Serializer):
     completed_today = serializers.IntegerField()
     items = PlanItemSerializer(many=True)
     recommended_topics = TopicSerializer(many=True)
+
+
+class HeatmapQuerySerializer(serializers.Serializer):
+    days = serializers.IntegerField(min_value=7, max_value=371, default=365)
+
+
+class SubmissionInputSerializer(serializers.Serializer):
+    """What the browser ran and how it went (the code runs client-side)."""
+
+    language = serializers.ChoiceField(choices=Submission.Language.choices)
+    code = serializers.CharField(max_length=20000, trim_whitespace=False)
+    result = serializers.ChoiceField(choices=Submission.Result.choices)
+    passed = serializers.IntegerField(min_value=0, max_value=1000)
+    total = serializers.IntegerField(min_value=1, max_value=1000)
+    runtime_ms = serializers.FloatField(min_value=0, max_value=600000, required=False, allow_null=True)
+
+
+class SubmissionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Submission
+        fields = ["id", "language", "code", "result", "passed", "total", "runtime_ms", "created_at"]

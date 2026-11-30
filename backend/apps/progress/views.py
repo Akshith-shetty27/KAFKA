@@ -7,14 +7,18 @@ from apps.catalog.selectors import published_questions
 from apps.catalog.serializers import ProgressStateSerializer
 
 from . import selectors, services
+from .models import Submission
 from .serializers import (
     ActivityQuerySerializer,
+    HeatmapQuerySerializer,
     AnswerInputSerializer,
     AnswerResultSerializer,
     PlanSerializer,
     ProgressUpdateSerializer,
     RecentProgressSerializer,
     RecentQuerySerializer,
+    SubmissionInputSerializer,
+    SubmissionSerializer,
 )
 
 
@@ -101,3 +105,46 @@ class InsightsView(APIView):
 
     def get(self, request):
         return Response(selectors.insights(request.user))
+
+
+class SubmissionListView(APIView):
+    """
+    GET  /questions/{slug}/submissions/ — my latest 20 submissions on this question
+    POST /questions/{slug}/submissions/ {language, code, result, passed, total, runtime_ms}
+         → {submission, progress, first_solve}; an accepted submission completes the question.
+    """
+
+    throttle_scope = "submission"
+
+    def get_throttles(self):
+        return super().get_throttles() if self.request.method == "POST" else []
+
+    def get(self, request, slug):
+        question = _get_question(slug)
+        rows = Submission.objects.filter(user=request.user, question=question)[:20]
+        return Response(SubmissionSerializer(rows, many=True).data)
+
+    def post(self, request, slug):
+        question = published_questions().select_related("coding").filter(slug=slug).first()
+        if question is None:
+            raise Http404
+        payload = SubmissionInputSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        outcome = services.record_submission(request.user, question, **payload.validated_data)
+        return Response(
+            {
+                "submission": SubmissionSerializer(outcome.submission).data,
+                "progress": ProgressStateSerializer(outcome.progress).data if outcome.progress else None,
+                "first_solve": outcome.first_solve,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class HeatmapView(APIView):
+    """GET /progress/heatmap/?days=365 — coding questions solved per day (the profile heatmap)."""
+
+    def get(self, request):
+        query = HeatmapQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        return Response(selectors.solved_heatmap(request.user, query.validated_data["days"]))

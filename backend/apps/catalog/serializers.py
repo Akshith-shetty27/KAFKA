@@ -103,7 +103,8 @@ class QuestionFilterSerializer(serializers.Serializer):
 class CodingDetailSerializer(serializers.ModelSerializer):
     class Meta:
         model = CodingDetail
-        fields = ["constraints", "examples", "approach", "time_complexity", "space_complexity"]
+        # `judge` carries the test cases and starter code: student code runs in the browser.
+        fields = ["constraints", "examples", "approach", "time_complexity", "space_complexity", "judge"]
 
 
 class SolutionSerializer(serializers.ModelSerializer):
