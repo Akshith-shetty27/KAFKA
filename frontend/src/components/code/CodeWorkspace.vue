@@ -13,6 +13,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import CodeEditor from '@/components/code/CodeEditor.vue'
+import SolutionReview from '@/components/code/SolutionReview.vue'
 import SolvedCelebration from '@/components/code/SolvedCelebration.vue'
 import KIcon from '@/components/ui/KIcon.vue'
 import { confirmDialog } from '@/composables/useConfirm'
@@ -192,6 +193,10 @@ async function store(result) {
       runtime_ms: result.ms ? Math.round(result.ms * 100) / 100 : null,
     })
     submissions.value = submissions.value ? [outcome.submission, ...submissions.value].slice(0, 20) : null
+    if (outcome.submission.result === 'accepted' && !props.interview) {
+      lastAccepted.value = outcome.submission
+      autoReview.value = false
+    }
     if (outcome.first_solve) emit('solved', outcome.progress)
     if (result.verdict === 'accepted' && !props.interview) await celebrate(result, outcome.first_solve)
   } catch (err) {
@@ -200,6 +205,18 @@ async function store(result) {
     const reason = Object.values(apiError.fields ?? {}).flat()[0] ?? apiError.message
     toast.error(`Your result couldn't be saved: ${reason}`)
   }
+}
+
+// --- after Accepted: the interviewer's review (SolutionReview) ---------------------------------
+const lastAccepted = ref(null) // the latest accepted submission in this session
+const reviewingPast = ref(null) // an accepted submission opened from the Submissions tab
+const autoReview = ref(false)
+const reviewPanel = ref(null)
+function reviewFromCelebration() {
+  celebrating.value = false
+  tab.value = 'result'
+  autoReview.value = true
+  reviewPanel.value?.startReview()
 }
 
 // --- celebration (every accepted Submit) ------------------------------------------------------
@@ -405,6 +422,14 @@ async function loadSubmission(sub) {
               <template v-if="report.ms"> · {{ report.ms < 1 ? '<1' : Math.round(report.ms) }} ms</template>
             </p>
           </div>
+          <SolutionReview
+            v-if="report.mode === 'submit' && report.verdict === 'accepted' && lastAccepted && !interview"
+            ref="reviewPanel"
+            :key="lastAccepted.id"
+            :slug="slug"
+            :submission="lastAccepted"
+            :auto-start="autoReview"
+          />
           <p v-if="report.verdict === 'time_limit'" class="mt-3 text-sm text-muted">
             Your code ran longer than {{ timeLimitSeconds(language) }} seconds — usually an infinite loop, or an approach that's too slow.
           </p>
@@ -471,9 +496,27 @@ async function loadSubmission(sub) {
             <span class="font-medium" :class="VERDICT[s.result]?.tone">{{ VERDICT[s.result]?.label ?? s.result }}</span>
             <span class="font-mono text-xs text-muted">{{ s.passed }}/{{ s.total }} · {{ s.language === 'python' ? 'Python' : 'JavaScript' }}</span>
             <span class="text-xs text-muted">{{ timeAgo(s.created_at) }}</span>
-            <button type="button" class="k-label ml-auto text-[10px] text-muted hover:text-accent-text" @click="loadSubmission(s)">Load code</button>
+            <span class="ml-auto flex items-center gap-4">
+              <button
+                v-if="s.result === 'accepted' && !interview"
+                type="button"
+                class="k-label text-[10px] text-muted hover:text-accent-text"
+                :aria-expanded="reviewingPast?.id === s.id"
+                @click="reviewingPast = reviewingPast?.id === s.id ? null : s"
+              >
+                {{ s.review ? 'View review' : 'Review' }}
+              </button>
+              <button type="button" class="k-label text-[10px] text-muted hover:text-accent-text" @click="loadSubmission(s)">Load code</button>
+            </span>
           </li>
         </ul>
+        <SolutionReview
+          v-if="reviewingPast"
+          :key="`past-${reviewingPast.id}`"
+          :slug="slug"
+          :submission="reviewingPast"
+          :auto-start="Boolean(reviewingPast.review)"
+        />
       </div>
     </div>
 
@@ -483,6 +526,7 @@ async function loadSubmission(sub) {
       :attempts="celebration.attempts"
       :next-slug="nextSlug"
       @next="goNext"
+      @review="reviewFromCelebration"
     />
   </section>
 </template>

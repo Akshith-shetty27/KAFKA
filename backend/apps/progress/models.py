@@ -110,6 +110,11 @@ class Submission(models.Model):
     total = models.PositiveSmallIntegerField()
     runtime_ms = models.FloatField(null=True, blank=True)
     created_at = models.DateTimeField(default=timezone.now)
+    # After an accepted submission, on request: the AI's review of the code, and the student's
+    # spoken/typed explanation of their approach with the AI's rating of it.
+    review = models.JSONField(null=True, blank=True)
+    explanation = models.TextField(blank=True)
+    explanation_review = models.JSONField(null=True, blank=True)
 
     class Meta:
         ordering = ["-created_at", "-id"]

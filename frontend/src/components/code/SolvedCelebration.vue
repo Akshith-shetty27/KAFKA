@@ -21,7 +21,7 @@ const props = defineProps({
   attempts: { type: Array, default: () => [] },
   nextSlug: { type: String, default: null },
 })
-const emit = defineEmits(['next'])
+const emit = defineEmits(['next', 'review'])
 
 const auth = useAuthStore()
 const nextButton = ref(null)
@@ -145,7 +145,14 @@ const languageName = computed(() => (props.result?.language === 'javascript' ? '
             <p class="mt-2 font-mono text-[10px] tracking-wide text-muted uppercase">Your attempts on this problem<template v-if="attemptNumber > bars.length"> · last {{ bars.length }} of {{ attemptNumber }}</template></p>
           </div>
 
-          <div class="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-center">
+          <button
+            type="button"
+            class="k-label mt-7 inline-flex items-center gap-2 text-[11px] text-accent-text hover:underline"
+            @click="emit('review')"
+          >
+            <KIcon name="eye" :size="13" /> Review my code — how would an interviewer see it?
+          </button>
+          <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-center">
             <button
               ref="stayButton"
               type="button"

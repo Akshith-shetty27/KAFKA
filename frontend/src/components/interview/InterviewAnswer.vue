@@ -19,6 +19,9 @@ const props = defineProps({
   label: { type: String, default: 'Your answer' },
   /** 'sql': the answer is a query — a code-style box, typed rather than spoken. */
   format: { type: String, default: 'text' },
+  skippable: { type: Boolean, default: true },
+  submitLabel: { type: String, default: 'Submit answer' },
+  placeholder: { type: String, default: '' },
 })
 const isSql = computed(() => props.format === 'sql')
 const emit = defineEmits(['submit', 'skip'])
@@ -85,7 +88,7 @@ function submit() {
         maxlength="4000"
         :readonly="busy || transcribing"
         :spellcheck="!isSql"
-        :placeholder="isSql ? 'SELECT …  — write your query here' : voice ? 'Press the mic and answer out loud — or type here.' : 'Type your answer…'"
+        :placeholder="placeholder || (isSql ? 'SELECT …  — write your query here' : voice ? 'Press the mic and answer out loud — or type here.' : 'Type your answer…')"
         class="block min-h-36 w-full resize-y bg-transparent p-4 leading-relaxed placeholder:text-muted focus:outline-none"
         :class="isSql ? 'font-mono text-sm' : ''"
         @keydown.meta.enter.prevent="submit"
@@ -114,6 +117,7 @@ function submit() {
         <span class="sr-only" aria-live="polite">{{ recorder.recording.value ? 'Recording.' : transcribing ? 'Transcribing.' : '' }}</span>
         <div class="ml-auto flex items-center gap-2">
           <button
+            v-if="skippable"
             type="button"
             class="k-label min-h-11 px-3 text-[11px] text-muted hover:text-fg disabled:opacity-50"
             :disabled="busy || recorder.recording.value"
@@ -128,7 +132,7 @@ function submit() {
             @click="submit"
           >
             <span v-if="busy" class="size-3 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
-            Submit answer
+            {{ submitLabel }}
           </button>
         </div>
       </div>

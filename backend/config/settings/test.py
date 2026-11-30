@@ -22,5 +22,6 @@ REST_FRAMEWORK = {
                                "prep_lesson": "1000/min", "answer_check": "1000/min", "transcribe": "1000/min",
                                "submission": "1000/min",
                                "interview_start": "1000/min", "interview_answer": "1000/min",
-                               "interview_speech": "1000/min"},
+                               "interview_speech": "1000/min",
+                               "code_review": "1000/min"},
 }

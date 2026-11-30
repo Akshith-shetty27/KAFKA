@@ -72,4 +72,9 @@ class SubmissionInputSerializer(serializers.Serializer):
 class SubmissionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Submission
-        fields = ["id", "language", "code", "result", "passed", "total", "runtime_ms", "created_at"]
+        fields = ["id", "language", "code", "result", "passed", "total", "runtime_ms", "created_at",
+                  "review", "explanation", "explanation_review"]
+
+
+class ExplanationInputSerializer(serializers.Serializer):
+    explanation = serializers.CharField(trim_whitespace=True, allow_blank=True)

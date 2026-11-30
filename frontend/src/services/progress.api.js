@@ -61,6 +61,16 @@ export const progressApi = {
     const { data } = await http.post(`${q(slug)}/submissions/`, payload)
     return data
   },
+  /** AI review of an accepted solution → { id, review }. Generated once (a few seconds), then stored. */
+  async reviewSubmission(slug, id) {
+    const { data } = await http.post(`${q(slug)}/submissions/${id}/review/`, null, { timeout: 60000 })
+    return data
+  },
+  /** Rate my explanation of an accepted solution → { id, explanation_review }. */
+  async explainSubmission(slug, id, explanation) {
+    const { data } = await http.post(`${q(slug)}/submissions/${id}/explain/`, { explanation }, { timeout: 60000 })
+    return data
+  },
   /** Forget my progress on this question (history is kept). */
   async reset(slug) {
     await http.delete(`${q(slug)}/progress/`)

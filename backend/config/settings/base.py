@@ -145,7 +145,8 @@ REST_FRAMEWORK = {
         "submission": env("SUBMISSION_RATE", default="300/hour"),  # coding "Submit" (results stored)
         "interview_start": env("INTERVIEW_START_RATE", default="10/day"),  # a mock interview ≈ 10–20k AI tokens
         "interview_answer": env("INTERVIEW_ANSWER_RATE", default="120/hour"),
-        "interview_speech": env("INTERVIEW_SPEECH_RATE", default="200/hour"),  # interviewer voice (cached audio is free)
+        "interview_speech": env("INTERVIEW_SPEECH_RATE", default="200/hour"),
+        "code_review": env("CODE_REVIEW_RATE", default="40/hour"),  # AI review / explanation rating after Accepted  # interviewer voice (cached audio is free)
     },
 }
 
@@ -223,6 +224,8 @@ INTERVIEW_REPORT_MAX_TOKENS = env.int("INTERVIEW_REPORT_MAX_TOKENS", default=350
 # The interviewer's voice: Groq Orpheus text-to-speech. Generated audio is cached on disk by
 # (model, voice, text), so a question bank question is synthesised once for everyone; only the AI's
 # follow-ups cost new requests. Free tier at the time of writing: 100 requests/day, ~1,200 chars/min.
+# AI review of an accepted solution, and rating of the student's explanation (≈2–3k tokens each).
+CODE_REVIEW_MAX_TOKENS = env.int("CODE_REVIEW_MAX_TOKENS", default=1800)
 TTS_MODEL = env("TTS_MODEL", default="canopylabs/orpheus-v1-english")
 TTS_VOICES = env.list("TTS_VOICES", default=["diana", "hannah", "autumn"])  # female voices first
 TTS_MAX_CHARS = env.int("TTS_MAX_CHARS", default=600)

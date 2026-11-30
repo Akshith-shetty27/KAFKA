@@ -1,8 +1,11 @@
 from django.http import Http404
 from rest_framework import status
+from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.assistant import code_review
+from apps.assistant.llm import LLMError
 from apps.catalog.selectors import published_questions
 from apps.catalog.serializers import ProgressStateSerializer
 
@@ -17,6 +20,7 @@ from .serializers import (
     ProgressUpdateSerializer,
     RecentProgressSerializer,
     RecentQuerySerializer,
+    ExplanationInputSerializer,
     SubmissionInputSerializer,
     SubmissionSerializer,
 )
@@ -148,3 +152,60 @@ class HeatmapView(APIView):
         query = HeatmapQuerySerializer(data=request.query_params)
         query.is_valid(raise_exception=True)
         return Response(selectors.solved_heatmap(request.user, query.validated_data["days"]))
+
+
+def _my_accepted_submission(request, slug, pk) -> Submission:
+    submission = (Submission.objects.select_related("question__coding")
+                  .filter(pk=pk, user=request.user, question__slug=slug).first())
+    if submission is None:
+        raise Http404
+    if submission.result != Submission.Result.ACCEPTED:
+        raise ValidationError("Reviews are for accepted solutions — get it passing first.")
+    return submission
+
+
+class SubmissionReviewView(APIView):
+    """
+    POST /questions/{slug}/submissions/{id}/review/ — an AI review of an accepted solution
+    (complexity, whether it's the expected approach, what to tidy). Generated once, then stored.
+    """
+
+    throttle_scope = "code_review"
+
+    def get_throttles(self):
+        # Returning a stored review costs nothing, so it isn't throttled.
+        submission = Submission.objects.filter(pk=self.kwargs["pk"], user=self.request.user).only("review").first()
+        return [] if submission is not None and submission.review else super().get_throttles()
+
+    def post(self, request, slug, pk):
+        submission = _my_accepted_submission(request, slug, pk)
+        try:
+            review = code_review.review_code(submission)
+        except LLMError as exc:
+            raise AIUnavailable(exc) from exc
+        return Response({"id": submission.id, "review": review})
+
+
+class SubmissionExplainView(APIView):
+    """POST /questions/{slug}/submissions/{id}/explain/ {explanation} — rate the student's explanation."""
+
+    throttle_scope = "code_review"
+
+    def post(self, request, slug, pk):
+        submission = _my_accepted_submission(request, slug, pk)
+        payload = ExplanationInputSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        text = payload.validated_data["explanation"]
+        if len(text) < 20:
+            raise ValidationError({"explanation": ["Explain a little more — your idea, why it works, and its complexity."]})
+        try:
+            rating = code_review.review_explanation(submission, text[:4000])
+        except LLMError as exc:
+            raise AIUnavailable(exc) from exc
+        return Response({"id": submission.id, "explanation_review": rating})
+
+
+class AIUnavailable(APIException):
+    def __init__(self, exc: LLMError):
+        super().__init__(detail=exc.user_message, code="ai_unavailable")
+        self.status_code = 503 if exc.retryable else 502
