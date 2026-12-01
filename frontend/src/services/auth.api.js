@@ -10,12 +10,13 @@ export const authApi = {
   },
   /** → { access, user } and sets the refresh cookie */
   async login(credentials) {
-    const { data } = await http.post('/auth/login/', credentials, publicCall)
+    // Safe to repeat, so it may be retried while a sleeping free-tier server wakes up.
+    const { data } = await http.post('/auth/login/', credentials, { ...publicCall, retryWhileWaking: true })
     return data
   },
   /** Uses the refresh cookie → { access } */
   async refresh() {
-    const { data } = await http.post('/auth/refresh/', null, publicCall)
+    const { data } = await http.post('/auth/refresh/', null, { ...publicCall, retryWhileWaking: true })
     return data
   },
   async logout() {

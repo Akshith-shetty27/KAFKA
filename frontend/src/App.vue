@@ -1,10 +1,16 @@
 <script setup>
-import { computed, watchEffect } from 'vue'
+import { computed, onMounted, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 
 import KConfirmDialog from '@/components/ui/KConfirmDialog.vue'
 import KToaster from '@/components/ui/KToaster.vue'
+import { serverWaking } from '@/services/http'
+import { systemApi } from '@/services/system.api'
 import { useAuthStore } from '@/stores/auth'
+
+// On free hosting the backend sleeps when idle: nudge it awake the moment anyone opens the
+// site, so it's usually ready by the time they sign in. (Retries are handled in http.js.)
+onMounted(() => systemApi.health().catch(() => {}))
 
 const route = useRoute()
 const auth = useAuthStore()
@@ -42,6 +48,16 @@ watchEffect(() => {
 
 <template>
   <RouterView />
+  <Transition enter-active-class="transition duration-300" enter-from-class="translate-y-3 opacity-0" leave-active-class="transition duration-200" leave-to-class="opacity-0">
+    <p
+      v-if="serverWaking"
+      class="fixed bottom-5 left-1/2 z-50 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 border border-rule bg-surface px-4 py-3 text-sm shadow-elevated"
+      role="status"
+    >
+      <span class="size-3 shrink-0 animate-spin rounded-full border-2 border-accent border-r-transparent" aria-hidden="true" />
+      Waking up KAFKA's server — this can take up to a minute after a quiet spell.
+    </p>
+  </Transition>
   <KToaster />
   <KConfirmDialog />
 </template>

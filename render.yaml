@@ -1,0 +1,36 @@
+# Render Blueprint — the KAFKA backend (Django API) on Render's free plan.
+# The website itself is on Vercel (frontend/vercel.json), which forwards /api to this service.
+# Secrets marked `sync: false` are typed into the Render dashboard, never committed.
+# Step-by-step: docs/DEPLOY-FREE.md
+services:
+  - type: web
+    name: kafka-api
+    runtime: python
+    plan: free
+    # Close to students in India; pick the same region for the Neon database.
+    region: singapore
+    rootDir: backend
+    buildCommand: ./render-build.sh
+    # One worker with threads: fits the free plan's 512 MB, and streaming ASK KAFKA replies each hold a thread.
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --worker-class gthread --workers 1 --threads 8 --timeout 120
+    healthCheckPath: /api/v1/health/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.6
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings.prod
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: LLM_PROVIDER
+        value: groq
+      # The Neon connection string (postgresql://…?sslmode=require).
+      - key: DATABASE_URL
+        sync: false
+      # Your free Groq key (console.groq.com/keys).
+      - key: GROQ_API_KEY
+        sync: false
+      # The Vercel address, e.g. https://kafka-yourname.vercel.app (for the Django admin's CSRF check).
+      - key: DJANGO_CSRF_TRUSTED_ORIGINS
+        sync: false
