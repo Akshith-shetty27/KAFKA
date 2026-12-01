@@ -4,7 +4,7 @@ TOPIC = "arrays"
 
 PROBLEMS = [
     P(
-        "second-largest-distinct", "Second Largest Distinct Value", "easy", [],
+        "second-largest-distinct", "Second Largest Distinct Value", "easy", ["one-pass"],
         statement="Given an integer array `nums`, return the **second largest distinct** value. If every element is equal, return `-1`.",
         inputs="- `nums`: a list of integers",
         output="An integer: the second largest distinct value, or `-1` if there isn't one.",
@@ -29,7 +29,7 @@ PROBLEMS = [
         """,
     ),
     P(
-        "missing-number", "The Missing Number", "easy", [],
+        "missing-number", "The Missing Number", "easy", ["math"],
         statement="An array `nums` contains `n` distinct numbers taken from the range `0 … n`, so exactly one number of the range is missing. Return it.",
         inputs="- `nums`: a list of `n` distinct integers from `0` to `n`",
         output="The one integer in `0 … n` that does not appear in `nums`.",
@@ -49,7 +49,7 @@ PROBLEMS = [
         """,
     ),
     P(
-        "longest-run-of-ones", "Longest Run of Ones", "easy", [],
+        "longest-run-of-ones", "Longest Run of Ones", "easy", ["one-pass"],
         statement="Given a binary array `nums` (only 0s and 1s), return the length of the longest run of consecutive 1s.",
         inputs="- `nums`: a list of 0s and 1s",
         output="An integer: the length of the longest block of consecutive 1s.",
@@ -71,7 +71,7 @@ PROBLEMS = [
         """,
     ),
     P(
-        "add-one-to-digits", "Add One to a Digit Array", "easy", [],
+        "add-one-to-digits", "Add One to a Digit Array", "easy", ["math"],
         statement="A non-negative integer is stored as an array of its decimal `digits`, most significant digit first, with no leading zeros. Return the digits of that number plus one.",
         inputs="- `digits`: a list of integers from 0 to 9",
         output="A list of digits representing the number + 1.",
@@ -118,7 +118,7 @@ PROBLEMS = [
         """,
     ),
     P(
-        "majority-element", "Majority Element", "medium", [],
+        "majority-element", "Majority Element", "medium", ["one-pass"],
         statement="Return the element that appears **more than ⌊n/2⌋ times** in `nums`. Such an element is guaranteed to exist. Aim for O(1) extra space.",
         inputs="- `nums`: a list of integers with a majority element",
         output="The majority element.",
@@ -141,7 +141,7 @@ PROBLEMS = [
         """,
     ),
     P(
-        "rotate-array-right", "Rotate an Array to the Right", "medium", [],
+        "rotate-array-right", "Rotate an Array to the Right", "medium", ["in-place-reversal"],
         statement="Rotate the array `nums` to the right by `k` steps **in place** (the last `k` elements move to the front) and return it.",
         inputs="- `nums`: a list of integers\n- `k`: a non-negative integer (may be larger than the length)",
         output="The same list, rotated right by `k`.",
@@ -196,7 +196,7 @@ PROBLEMS = [
         """,
     ),
     P(
-        "spiral-order", "Spiral Order of a Matrix", "medium", [],
+        "spiral-order", "Spiral Order of a Matrix", "medium", ["simulation"],
         statement="Return all elements of an `m × n` `matrix` in spiral order: along the top row, down the right column, back along the bottom row, up the left column, then inwards.",
         inputs="- `matrix`: a list of `m` rows, each a list of `n` integers",
         output="A list of all `m × n` values in spiral order.",
@@ -228,7 +228,7 @@ PROBLEMS = [
         """,
     ),
     P(
-        "rotate-square-matrix", "Rotate a Square Matrix", "medium", [],
+        "rotate-square-matrix", "Rotate a Square Matrix", "medium", ["simulation"],
         statement="Rotate an `n × n` `matrix` by 90 degrees **clockwise**, in place, and return it.",
         inputs="- `matrix`: a list of `n` rows of `n` integers",
         output="The same matrix, rotated 90° clockwise.",

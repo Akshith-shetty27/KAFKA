@@ -50,13 +50,23 @@ const routes = [
         component: () => import('@/views/PrepareView.vue'),
         meta: { title: 'Prepare' },
       },
-      { path: 'practice', redirect: { name: 'practice', params: { category: 'coding' } } },
+      // A track's question list lives under Prepare (route name kept as 'practice' for every link).
       {
-        path: 'practice/:category',
+        path: 'prepare/:category',
         name: 'practice',
         component: () => import('@/views/PracticeView.vue'),
-        meta: { title: 'Practice' },
+        meta: { title: 'Prepare' },
       },
+      // Practise with AI: fresh questions for a topic (?topic=) or coding pattern (?pattern=); ?q= keeps the current one.
+      {
+        path: 'prepare/:category/ai',
+        name: 'ai-practice',
+        component: () => import('@/views/AiPracticeView.vue'),
+        meta: { title: 'Practise with AI' },
+      },
+      // Old addresses keep working.
+      { path: 'practice', redirect: { name: 'prepare' } },
+      { path: 'practice/:category', redirect: (to) => ({ name: 'practice', params: to.params, query: to.query }) },
       {
         path: 'questions/:slug',
         name: 'question',

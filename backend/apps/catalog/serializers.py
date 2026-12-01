@@ -26,6 +26,18 @@ class PatternSerializer(serializers.ModelSerializer):
         fields = ["slug", "name", "description"]
 
 
+class PatternProgressSerializer(serializers.ModelSerializer):
+    """A pattern with its question count and my progress (the Coding track is organised by pattern)."""
+
+    question_count = serializers.IntegerField(read_only=True)
+    attempted_count = serializers.IntegerField(read_only=True)
+    completed_count = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = Pattern
+        fields = ["slug", "name", "description", "question_count", "attempted_count", "completed_count"]
+
+
 class ProgressCountsMixin(serializers.Serializer):
     question_count = serializers.IntegerField(read_only=True)
     attempted_count = serializers.IntegerField(read_only=True)

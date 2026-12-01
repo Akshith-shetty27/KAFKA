@@ -739,3 +739,19 @@
 :root[data-surface='anime'] .k-app-header {
   background-color: rgb(18 25 49 / 0.72);
 }
+
+/* Ask KAFKA answers: a bold label that opens a paragraph ("In one line", "Think of it like", …)
+   reads as a small section heading, so an answer can be scanned at a glance. */
+.k-answer p > strong:first-child {
+  display: block;
+  margin-bottom: 0.2rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--k-accent-text);
+}
+.k-answer p > strong:first-child + br {
+  display: none;
+}

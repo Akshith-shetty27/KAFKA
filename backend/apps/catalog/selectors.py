@@ -49,6 +49,16 @@ def topics_with_progress(user, *, category: str | None = None) -> list[Topic]:
     return _attach_progress(list(qs), user, "question__topic_id")
 
 
+def patterns_with_progress(user) -> list:
+    """Coding patterns with how many published questions use each, and my progress on them."""
+    from .models import Pattern
+
+    qs = Pattern.objects.annotate(
+        question_count=Count("questions", filter=Q(questions__is_published=True), distinct=True)
+    ).order_by("order", "name")
+    return _attach_progress(list(qs), user, "question__patterns")
+
+
 def published_questions():
     return Question.objects.filter(is_published=True)
 

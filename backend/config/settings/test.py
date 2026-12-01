@@ -23,5 +23,5 @@ REST_FRAMEWORK = {
                                "submission": "1000/min",
                                "interview_start": "1000/min", "interview_answer": "1000/min",
                                "interview_speech": "1000/min",
-                               "code_review": "1000/min"},
+                               "code_review": "1000/min", "practice_generate": "1000/min"},
 }

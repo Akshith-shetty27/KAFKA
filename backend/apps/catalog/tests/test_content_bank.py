@@ -18,7 +18,7 @@ from string import ascii_uppercase
 from django.core.management import call_command
 from django.test import SimpleTestCase
 
-from apps.catalog.content import aptitude, coding
+from apps.catalog.content import aptitude, coding, core_cs
 from apps.catalog.content.bank.coding import all_problems, run_problem
 
 
@@ -150,3 +150,31 @@ class CodingBankTests(SimpleTestCase):
 
         slugs = [q["slug"] for m in (coding, aptitude, core_cs) for t in m.CATEGORY["topics"] for q in t["questions"]]
         self.assertEqual([s for s, n in Counter(slugs).items() if n > 1], [])
+
+
+class CoreCsBankTests(SimpleTestCase):
+    def test_every_topic_has_at_least_50_questions_with_both_kinds(self):
+        for topic in core_cs.CATEGORY["topics"]:
+            kinds = Counter(q["type"] for q in topic["questions"])
+            with self.subTest(topic=topic["slug"]):
+                self.assertGreaterEqual(len(topic["questions"]), 50)
+                self.assertGreaterEqual(kinds["mcq"], 15)
+                self.assertGreaterEqual(kinds["concept"], 15)
+
+    def test_mcqs_have_four_distinct_options_and_an_explained_answer(self):
+        for topic in core_cs.CATEGORY["topics"]:
+            for q in topic["questions"]:
+                if q["type"] != "mcq":
+                    continue
+                with self.subTest(question=q["slug"]):
+                    self.assertEqual(len(q["options"]), 4)
+                    self.assertEqual(len(set(q["options"])), 4)
+                    self.assertIn(q["answer"], "ABCD")
+                    self.assertTrue(q["explanation"].strip())
+
+    def test_no_repeated_titles_or_statements(self):
+        questions = [q for t in core_cs.CATEGORY["topics"] for q in t["questions"]]
+        for field in ("title", "statement"):
+            seen = Counter(" ".join(q[field].split()).lower() for q in questions)
+            with self.subTest(field=field):
+                self.assertEqual([k for k, n in seen.items() if n > 1], [])

@@ -27,6 +27,11 @@ PATTERNS = [
     {"slug": "sorting", "name": "Sorting", "description": "Put the data in order first; neighbours, duplicates and ranges become easy."},
     {"slug": "recursion", "name": "Recursion", "description": "Define the answer in terms of the same problem on smaller input."},
     {"slug": "backtracking", "name": "Backtracking", "description": "Build a candidate step by step and undo the last choice when it can't succeed."},
+    {"slug": "linked-list-pointers", "name": "Linked List Pointers", "description": "Re-point nodes with a dummy head and a tail pointer instead of copying values."},
+    {"slug": "one-pass", "name": "One Pass", "description": "Keep a running tracker (best so far, count, candidate) and answer in a single scan."},
+    {"slug": "simulation", "name": "Simulation", "description": "Follow the rules step by step: walk a matrix, build a string, process digits."},
+    {"slug": "math", "name": "Math & Numbers", "description": "Use arithmetic, sums and digit-by-digit work instead of brute force."},
+    {"slug": "string-matching", "name": "String Matching", "description": "Find a pattern in text without re-checking characters (prefix function / KMP)."},
 ]
 
 CATEGORY = {
@@ -1315,7 +1320,7 @@ CATEGORY = {
                     "title": "Merge Two Sorted Lists",
                     "type": "coding",
                     "difficulty": "easy",
-                    "patterns": [],
+                    "patterns": ["linked-list-pointers"],
                     "statement": """
                         Given the heads of two sorted linked lists, splice their nodes together into one sorted
                         list and return its head.

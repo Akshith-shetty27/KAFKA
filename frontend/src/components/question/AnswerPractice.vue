@@ -18,7 +18,10 @@ import { toApiError } from '@/services/http'
 import { useAssistantStore } from '@/stores/assistant'
 
 const props = defineProps({
-  slug: { type: String, required: true },
+  /** The bank question being answered (empty for a Practise-with-AI question, which passes `checker`). */
+  slug: { type: String, default: '' },
+  /** (answer) => feedback — replaces the bank's check-answer call (used by Practise with AI). */
+  checker: { type: Function, default: null },
   /** 'sql': the answer is a query — a code-style box, typed rather than spoken. */
   format: { type: String, default: 'text' },
 })
@@ -71,7 +74,7 @@ async function transcribe(result) {
   }
   transcribing.value = true
   try {
-    const { text } = await assistantApi.transcribe(result.blob, { questionSlug: props.slug, extension: result.extension })
+    const { text } = await assistantApi.transcribe(result.blob, { questionSlug: props.slug || undefined, extension: result.extension })
     if (!text) {
       error.value = "KAFKA didn't catch anything. Try again a little closer to the mic."
       return
@@ -94,7 +97,8 @@ async function check() {
   checking.value = true
   error.value = ''
   try {
-    feedback.value = await catalogApi.checkAnswer(props.slug, answer.value.trim())
+    const text = answer.value.trim()
+    feedback.value = props.checker ? await props.checker(text) : await catalogApi.checkAnswer(props.slug, text)
   } catch (err) {
     const apiError = err.apiError ?? toApiError(err)
     error.value = apiError.fields?.answer?.[0] ?? apiError.message
@@ -234,7 +238,10 @@ const lists = computed(() =>
           <p class="mt-2 text-sm leading-relaxed">{{ feedback.tip }}</p>
         </div>
 
-        <p class="mt-6 text-xs text-muted">Feedback by KAFKA's AI. Compare with the model answer, then mark it understood when you're ready.</p>
+        <p class="mt-6 text-xs text-muted">
+          <template v-if="checker">Feedback by KAFKA's AI. Compare with the model answer to see what a full answer covers.</template>
+          <template v-else>Feedback by KAFKA's AI. Compare with the model answer, then mark it understood when you're ready.</template>
+        </p>
         <div class="mt-5 flex flex-wrap items-center gap-x-10 gap-y-4">
           <button type="button" class="k-label inline-flex items-center gap-3 border-b border-current pb-2 text-accent-text" @click="emit('compare')">
             Compare with the model answer →

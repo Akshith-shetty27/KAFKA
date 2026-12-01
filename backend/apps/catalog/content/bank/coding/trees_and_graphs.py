@@ -141,7 +141,7 @@ PROBLEMS = [
         """),
     ),
     P(
-        "lowest-common-ancestor-bst", "Lowest Common Ancestor in a BST", "medium", [],
+        "lowest-common-ancestor-bst", "Lowest Common Ancestor in a BST", "medium", ["dfs"],
         statement="In a binary search tree, return the value of the lowest common ancestor of the nodes with values `p` and `q` (a node may be its own ancestor). Both values exist in the tree.",
         inputs=f"- `root`: the root of a BST. {TREE_IO}\n- `p`, `q`: two values in the tree",
         output="The value of the lowest common ancestor.",

@@ -43,7 +43,7 @@ PROBLEMS = [
         """),
     ),
     P(
-        "dedupe-sorted-list", "Remove Duplicates From a Sorted List", "easy", [],
+        "dedupe-sorted-list", "Remove Duplicates From a Sorted List", "easy", ["linked-list-pointers"],
         statement="The linked list is sorted. Delete nodes so that each value appears only once, and return the head.",
         inputs=f"- `head`: the first node of a sorted list (possibly empty). {LIST_IO}",
         output="The head of the de-duplicated list.",
@@ -100,7 +100,7 @@ PROBLEMS = [
         """),
     ),
     P(
-        "remove-value-from-list", "Remove Every Node With a Value", "easy", [],
+        "remove-value-from-list", "Remove Every Node With a Value", "easy", ["linked-list-pointers"],
         statement="Remove all nodes whose value equals `val` and return the new head.",
         inputs=f"- `head`: the first node of a list (possibly empty). {LIST_IO}\n- `val`: the value to remove",
         output="The head of the remaining list.",
@@ -156,7 +156,7 @@ PROBLEMS = [
         """),
     ),
     P(
-        "rotate-list", "Rotate a List", "medium", [],
+        "rotate-list", "Rotate a List", "medium", ["linked-list-pointers"],
         statement="Rotate the linked list to the right by `k` places (the last `k` nodes move to the front) and return the new head.",
         inputs=f"- `head`: the first node of a list (possibly empty). {LIST_IO}\n- `k`: a non-negative integer",
         output="The head of the rotated list.",
@@ -188,7 +188,7 @@ PROBLEMS = [
         """),
     ),
     P(
-        "odd-then-even-positions", "Odd Positions, Then Even", "medium", [],
+        "odd-then-even-positions", "Odd Positions, Then Even", "medium", ["linked-list-pointers"],
         statement="Group the nodes at odd positions (1st, 3rd, …) first, followed by the nodes at even positions, keeping the relative order inside each group. Use O(1) extra space.",
         inputs=f"- `head`: the first node of a list (possibly empty). {LIST_IO}",
         output="The head of the regrouped list.",
@@ -217,7 +217,7 @@ PROBLEMS = [
         """),
     ),
     P(
-        "add-digit-lists", "Add Two Numbers Stored as Lists", "medium", [],
+        "add-digit-lists", "Add Two Numbers Stored as Lists", "medium", ["linked-list-pointers"],
         statement="Two non-negative integers are stored as linked lists of digits in **reverse** order (the ones digit first). Return their sum as a list in the same format.",
         inputs=f"- `l1`, `l2`: lists of digits, least significant first. {LIST_IO}",
         output="The sum as a reversed digit list.",
@@ -245,7 +245,7 @@ PROBLEMS = [
         """),
     ),
     P(
-        "partition-list-around-value", "Partition a List Around a Value", "medium", [],
+        "partition-list-around-value", "Partition a List Around a Value", "medium", ["linked-list-pointers"],
         statement="Rearrange the list so all nodes with values **less than** `x` come before nodes with values greater than or equal to `x`, keeping the original relative order within each part.",
         inputs=f"- `head`: the first node of a list (possibly empty). {LIST_IO}\n- `x`: the pivot value",
         output="The head of the partitioned list.",
@@ -274,7 +274,7 @@ PROBLEMS = [
         """),
     ),
     P(
-        "swap-adjacent-pairs", "Swap Adjacent Pairs", "medium", [],
+        "swap-adjacent-pairs", "Swap Adjacent Pairs", "medium", ["linked-list-pointers"],
         statement="Swap every two adjacent nodes and return the head. Change the links, not the values.",
         inputs=f"- `head`: the first node of a list (possibly empty). {LIST_IO}",
         output="The head of the list with pairs swapped.",

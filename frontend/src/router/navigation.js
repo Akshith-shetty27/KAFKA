@@ -1,13 +1,13 @@
 /**
- * Navigation items for the signed-in app header, in the order of the
- * reference design (HOME · PREPARE · PRACTICE · PROGRESS · ASK KAFKA ·
- * SETTINGS, plus INTERVIEW — the timed mock interview).
+ * Navigation items for the signed-in app header: HOME · PREPARE · INTERVIEW ·
+ * PROGRESS · ASK KAFKA · SETTINGS. Practice is part of Prepare (each track's
+ * question list lives at /prepare/<track>), which keeps the bar short.
  */
 export const appNav = [
   { label: 'Home', to: { name: 'dashboard' } },
-  { label: 'Prepare', to: { name: 'prepare' } },
-  // `match`: path prefixes that also count as "this section" for highlighting.
-  { label: 'Practice', to: { name: 'practice', params: { category: 'coding' } }, match: ['/practice', '/questions'] },
+  // `match`: path prefixes that also count as "this section" for highlighting. Prepare covers the
+  // track hub, each track's question list (/prepare/coding…) and the question pages.
+  { label: 'Prepare', to: { name: 'prepare' }, match: ['/prepare', '/questions'] },
   { label: 'Interview', to: { name: 'interview' }, match: ['/interview'] },
   { label: 'Progress', to: { name: 'progress' } },
   { label: 'Ask Kafka', to: { name: 'ask' }, match: ['/ask'] },

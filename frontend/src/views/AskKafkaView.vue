@@ -238,7 +238,12 @@ function useSuggestion(text) {
       <div v-else-if="loading" class="mt-8"><KSkeleton :lines="6" height="1.25rem" /></div>
 
       <template v-else>
-        <ChatThread :messages="chat.messages.value" :conversation-key="chat.conversation.value?.id ?? 'new'">
+        <ChatThread
+          :messages="chat.messages.value"
+          :conversation-key="chat.conversation.value?.id ?? 'new'"
+          :followups="!chat.streaming.value"
+          @followup="(prompt) => chat.send({ content: prompt })"
+        >
           <template v-if="question" #before>
             <QuestionContextCard :question="question" />
           </template>

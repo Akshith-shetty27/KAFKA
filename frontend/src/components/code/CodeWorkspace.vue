@@ -33,6 +33,8 @@ const props = defineProps({
   interview: { type: Boolean, default: false },
   /** A revisit: start from the starter code, not the saved draft (solve it again from memory). */
   fresh: { type: Boolean, default: false },
+  /** Practise with AI: "Run all tests" checks every test in the browser; nothing is saved to the server. */
+  local: { type: Boolean, default: false },
 })
 const emit = defineEmits(['solved', 'submitted', 'skip', 'revisited'])
 
@@ -165,7 +167,9 @@ async function execute(mode) {
     const failing = result.results.findIndex((r) => !r.passed)
     activeCase.value = failing >= 0 ? failing : 0
     report.value = result
-    if (mode === 'submit') {
+    if (mode === 'submit' && props.local) {
+      emit('submitted', { language: language.value, code: code.value, verdict: result.verdict, passed: result.passed, total: result.total })
+    } else if (mode === 'submit') {
       await store(result)
       if (props.interview) {
         emit('submitted', {
@@ -267,6 +271,11 @@ function inputs(args) {
       : show(value),
   }))
 }
+const tabs = computed(() => [
+  { id: 'tests', label: 'Testcases' },
+  { id: 'result', label: 'Result' },
+  ...(props.local ? [] : [{ id: 'submissions', label: 'Submissions' }]),
+])
 const shownCase = computed(() => report.value?.results?.[activeCase.value] ?? null)
 const caseArgs = (index) => props.judge.cases[index]?.args ?? {}
 const isHidden = (index) => index >= props.judge.visible
@@ -347,12 +356,12 @@ async function loadSubmission(sub) {
           type="button"
           class="k-label inline-flex min-h-9 items-center gap-2 bg-accent px-4 text-[11px] text-on-accent transition-[filter] hover:brightness-95 disabled:opacity-50"
           :disabled="Boolean(running)"
-          title="Check every test and save your result (Ctrl/⌘ + Shift + Enter)"
+          :title="local ? 'Check every test (Ctrl/⌘ + Shift + Enter)' : 'Check every test and save your result (Ctrl/⌘ + Shift + Enter)'"
           @click="execute('submit')"
         >
           <span v-if="running === 'submit'" class="size-3 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
           <KIcon v-else name="arrow-up-right" :size="12" />
-          {{ interview ? 'Submit solution' : 'Submit' }}
+          {{ interview ? 'Submit solution' : local ? 'Run all tests' : 'Submit' }}
         </button>
       </div>
     </div>
@@ -372,7 +381,7 @@ async function loadSubmission(sub) {
     <div class="flex flex-wrap items-center gap-3 border-t border-rule-soft px-3 py-2">
       <div class="flex gap-1" role="tablist" aria-label="Results">
         <button
-          v-for="t in [{ id: 'tests', label: 'Testcases' }, { id: 'result', label: 'Result' }, { id: 'submissions', label: 'Submissions' }]"
+          v-for="t in tabs"
           :key="t.id"
           type="button"
           role="tab"
@@ -393,7 +402,8 @@ async function loadSubmission(sub) {
       <div v-if="tab === 'tests'" class="flex flex-col gap-4">
         <p class="text-xs text-muted">
           Run checks {{ visibleCases.length === 1 ? 'this example' : `these ${visibleCases.length} examples` }}.
-          Submit checks {{ judge.cases.length === 1 ? 'it' : `all ${judge.cases.length} tests` }} and saves your result.
+          <template v-if="local">Run all tests checks {{ judge.cases.length === 1 ? 'it' : `all ${judge.cases.length} tests` }}.</template>
+          <template v-else>Submit checks {{ judge.cases.length === 1 ? 'it' : `all ${judge.cases.length} tests` }} and saves your result.</template>
         </p>
         <div v-for="(c, i) in visibleCases" :key="i" class="flex flex-col gap-1.5">
           <p class="k-eyebrow text-[10px] text-muted">Case {{ i + 1 }}</p>

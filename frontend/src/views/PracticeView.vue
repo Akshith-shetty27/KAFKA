@@ -1,7 +1,7 @@
 <script setup>
 /**
- * Practice library for one track: /practice/coding, /practice/aptitude,
- * /practice/core-cs. Every filter lives in the URL query (?topic=&difficulty=
+ * One track's questions, under Prepare: /prepare/coding, /prepare/aptitude,
+ * /prepare/core-cs. Every filter lives in the URL query (?topic=&difficulty=
  * &status=&pattern=&q=&page=), so filtered views are linkable, survive a
  * refresh and work with the back button.
  */
@@ -82,6 +82,31 @@ const topicOptions = computed(() => [
 ])
 const activeTopic = computed(() => topics.data.value?.find((t) => t.slug === filters.value.topic) ?? null)
 
+// Coding is organised by pattern (Two Pointers, Sliding Window, …) rather than by topic.
+const codingPatterns = computed(() => (patterns.data.value ?? []).filter((p) => p.question_count > 0))
+const activePattern = computed(() => (isCoding.value ? codingPatterns.value.find((p) => p.slug === filters.value.pattern) ?? null : null))
+const sectionOptions = computed(() =>
+  isCoding.value
+    ? [{ value: '', label: 'All patterns' }, ...codingPatterns.value.map((p) => ({ value: p.slug, label: p.name }))]
+    : topicOptions.value,
+)
+function chooseSection(value) {
+  setFilters(isCoding.value ? { pattern: value, topic: '' } : { topic: value })
+}
+// Practise with AI for what's on screen: this pattern / topic, or the whole track.
+const aiPractice = computed(() => ({
+  name: 'ai-practice',
+  params: { category: category.value },
+  query: activePattern.value ? { pattern: activePattern.value.slug } : activeTopic.value ? { topic: activeTopic.value.slug } : {},
+}))
+// Every question in this pattern / topic is done: offer fresh ones.
+const finishedSet = computed(() => {
+  const set = activePattern.value ?? activeTopic.value
+  return set && set.question_count > 0 && set.completed_count >= set.question_count ? set : null
+})
+const headingTitle = computed(() => activePattern.value?.name ?? activeTopic.value?.name ?? current.value?.name ?? '')
+const headingText = computed(() => activePattern.value?.description ?? activeTopic.value?.description ?? current.value?.description)
+
 // --- questions ------------------------------------------------------------------------
 const questions = useAsync(() =>
   catalogApi.questions({
@@ -141,10 +166,6 @@ const statuses = [
   { value: 'attempted', label: 'Attempted' },
   { value: 'completed', label: 'Completed' },
 ]
-const patternOptions = computed(() => [
-  { value: '', label: 'All patterns' },
-  ...(patterns.data.value ?? []).map((p) => ({ value: p.slug, label: p.name })),
-])
 </script>
 
 <template>
@@ -172,18 +193,63 @@ const patternOptions = computed(() => [
       <!-- Heading -->
       <header class="mt-10 flex items-end justify-between gap-8 lg:mt-14">
         <div>
-          <KEyebrow tone="muted">Practice · {{ current?.name ?? '…' }}</KEyebrow>
+          <KEyebrow tone="muted">
+            <RouterLink :to="{ name: 'prepare' }" class="hover:text-fg">Prepare</RouterLink> · {{ current?.name ?? '…' }}
+          </KEyebrow>
           <h1 class="k-display mt-5 text-[clamp(2.5rem,6vw,4.75rem)]">
-            {{ activeTopic ? activeTopic.name : current?.name ?? '' }}<span class="text-accent">.</span>
+            {{ headingTitle }}<span class="text-accent">.</span>
           </h1>
-          <p class="mt-4 max-w-2xl text-lg text-muted">{{ activeTopic?.description || current?.description }}</p>
+          <p class="mt-4 max-w-2xl text-lg text-muted">{{ headingText }}</p>
+          <RouterLink
+            :to="aiPractice"
+            class="k-label mt-7 inline-flex min-h-10 items-center gap-2 border border-rule px-4 text-[11px] transition-colors hover:border-accent hover:text-accent-text"
+          >
+            <KIcon name="sparkle" :size="13" class="text-accent-text" /> Practise with AI
+          </RouterLink>
         </div>
         <span v-if="current" class="k-serif hidden text-8xl leading-none not-italic md:block" aria-hidden="true">{{ current.glyph }}</span>
       </header>
 
       <div class="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-12">
-        <!-- Topic list (desktop) -->
-        <aside class="hidden lg:col-span-3 lg:block" aria-label="Topics">
+        <!-- Pattern list (coding, desktop) -->
+        <aside v-if="isCoding" class="hidden lg:col-span-3 lg:block" aria-label="Patterns">
+          <KSkeleton v-if="!patterns.data.value" :lines="10" />
+          <nav v-else class="sticky top-28 flex flex-col gap-6">
+            <button
+              type="button"
+              class="flex items-baseline justify-between text-left text-sm transition-colors"
+              :class="!filters.pattern && !filters.topic ? 'font-medium text-fg' : 'text-muted hover:text-fg'"
+              @click="setFilters({ pattern: '', topic: '' })"
+            >
+              <span>All patterns</span>
+              <span class="font-mono text-xs">{{ current?.question_count }}</span>
+            </button>
+            <div>
+              <p class="k-eyebrow mb-3 text-muted">Patterns</p>
+              <ul class="flex flex-col gap-2.5 border-l border-rule-soft">
+                <li v-for="p in codingPatterns" :key="p.slug">
+                  <button
+                    type="button"
+                    class="-ml-px flex w-full items-baseline justify-between gap-3 border-l-2 pl-4 text-left text-sm transition-colors"
+                    :class="filters.pattern === p.slug ? 'border-accent font-medium text-fg' : 'border-transparent text-muted hover:text-fg'"
+                    :aria-current="filters.pattern === p.slug ? 'true' : undefined"
+                    :title="p.description"
+                    @click="setFilters({ pattern: p.slug, topic: '' })"
+                  >
+                    <span>{{ p.name }}</span>
+                    <span class="flex shrink-0 items-center gap-2 font-mono text-xs">
+                      {{ p.completed_count }}/{{ p.question_count }}
+                      <KProgressRing :value="p.completed_count" :max="p.question_count" :label="`${p.name} progress`" :size="14" :stroke="2" decorative />
+                    </span>
+                  </button>
+                </li>
+              </ul>
+            </div>
+          </nav>
+        </aside>
+
+        <!-- Topic list (aptitude, core CS; desktop) -->
+        <aside v-else class="hidden lg:col-span-3 lg:block" aria-label="Topics">
           <KErrorState v-if="topics.error.value" :message="topics.error.value.message" @retry="topics.run(category)" />
           <KSkeleton v-else-if="!topics.data.value" :lines="8" />
           <nav v-else class="sticky top-28 flex flex-col gap-6">
@@ -220,10 +286,28 @@ const patternOptions = computed(() => [
         </aside>
 
         <section class="lg:col-span-9" aria-label="Questions">
+          <!-- A finished set: keep going with fresh questions -->
+          <div v-if="finishedSet" class="mb-8 flex flex-wrap items-center justify-between gap-4 border border-accent bg-surface p-5">
+            <div class="flex items-start gap-3">
+              <KIcon name="check" :size="18" class="mt-0.5 shrink-0 text-accent-text" />
+              <div>
+                <p class="font-medium">You’ve finished all {{ finishedSet.question_count }} questions in {{ finishedSet.name }}.</p>
+                <p class="mt-1 text-sm text-muted">Keep going with new questions made for you, checked as you answer.</p>
+              </div>
+            </div>
+            <RouterLink :to="aiPractice" class="k-label inline-flex min-h-10 items-center gap-2 bg-accent px-4 text-[11px] text-on-accent hover:brightness-95">
+              <KIcon name="sparkle" :size="13" /> Practise with AI
+            </RouterLink>
+          </div>
           <!-- Filters -->
           <div class="flex flex-col gap-5 border-b border-rule-soft pb-6">
             <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:hidden">
-              <KSelect :model-value="filters.topic" label="Topic" :options="topicOptions" @update:model-value="setFilters({ topic: $event })" />
+              <KSelect
+                :model-value="isCoding ? filters.pattern : filters.topic"
+                :label="isCoding ? 'Pattern' : 'Topic'"
+                :options="sectionOptions"
+                @update:model-value="chooseSection"
+              />
               <KSelect :model-value="filters.status" label="Status" :options="statuses" @update:model-value="setFilters({ status: $event })" />
             </div>
 
@@ -265,15 +349,16 @@ const patternOptions = computed(() => [
                 </select>
               </div>
 
-              <div v-if="isCoding" class="w-48">
-                <label class="sr-only" for="pattern-filter">Pattern</label>
+              <!-- Topic filter for coding: patterns are the main grouping (the sidebar); topics stay as a filter. -->
+              <div v-if="isCoding" class="hidden w-48 lg:block">
+                <label class="sr-only" for="topic-filter">Topic</label>
                 <select
-                  id="pattern-filter"
-                  :value="filters.pattern"
+                  id="topic-filter"
+                  :value="filters.topic"
                   class="h-11 w-full rounded-[2px] border border-rule-soft bg-canvas px-3 text-sm outline-none hover:border-muted focus:border-accent"
-                  @change="setFilters({ pattern: $event.target.value })"
+                  @change="setFilters({ topic: $event.target.value })"
                 >
-                  <option v-for="p in patternOptions" :key="p.value" :value="p.value">{{ p.label }}</option>
+                  <option v-for="t in topicOptions" :key="t.value" :value="t.value">{{ t.value ? t.label : 'Any topic' }}</option>
                 </select>
               </div>
 

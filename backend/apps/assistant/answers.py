@@ -67,15 +67,29 @@ def review_schema() -> dict:
 
 
 def review_prompt(question: Question, answer: str) -> str:
+    return build_review_prompt(
+        heading=f"{question.topic.category.name} · {question.topic.name}",
+        title=question.title,
+        statement=question.statement,
+        model_answer=question.explanation,
+        reference_sql=_reference_query(question),
+        answer=answer,
+    )
+
+
+def build_review_prompt(*, heading: str, title: str, statement: str, model_answer: str, answer: str,
+                        reference_sql: str = "") -> str:
+    """The review prompt for any concept question — from the bank or made for the student by the AI."""
+    sql = ["", "## Reference query (any query returning the same rows is correct)", reference_sql] if reference_sql else []
     return "\n".join([
-        f"## Question ({question.topic.category.name} · {question.topic.name})",
-        question.title,
+        f"## Question ({heading})",
+        title,
         "",
-        question.statement,
+        statement,
         "",
         "## Model answer (reference)",
-        question.explanation or "(none)",
-        *_reference_query(question),
+        model_answer or "(none)",
+        *sql,
         "",
         "## The student's answer",
         "<student_answer>",
@@ -84,12 +98,11 @@ def review_prompt(question: Question, answer: str) -> str:
     ])
 
 
-def _reference_query(question: Question) -> list[str]:
+def _reference_query(question: Question) -> str:
     """SQL questions: the reference query (the student's answer is a query; any correct query counts)."""
     if question.answer_format != "sql":
-        return []
-    sql = next((s.code for s in question.solutions.all() if s.language == "sql"), "")
-    return ["", "## Reference query (any query returning the same rows is correct)", sql] if sql else []
+        return ""
+    return next((s.code for s in question.solutions.all() if s.language == "sql"), "")
 
 
 def _clean_list(value) -> list[str]:
@@ -123,12 +136,17 @@ def validate_review(data: dict) -> dict:
 
 
 def check_answer(question: Question, answer: str) -> dict:
+    return review_answer(review_prompt(question, answer))
+
+
+def review_answer(prompt: str) -> dict:
+    """Structured feedback for a prompt from `build_review_prompt`."""
     provider = get_provider()
     if not provider.configured:
         raise LLMError("ASK KAFKA isn't configured yet (no API key on the server).", retryable=False)
     data, result = provider.complete_json(
         system=REVIEW_SYSTEM,
-        prompt=review_prompt(question, answer),
+        prompt=prompt,
         schema=review_schema(),
         name="answer_review",
         max_tokens=settings.ANSWER_REVIEW_MAX_TOKENS,

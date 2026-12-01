@@ -22,7 +22,7 @@ PROBLEMS = [
         """,
     ),
     P(
-        "longest-common-prefix", "Longest Common Prefix", "easy", [],
+        "longest-common-prefix", "Longest Common Prefix", "easy", ["one-pass"],
         statement="Return the longest string that is a prefix of **every** string in `words`. Return an empty string if there is none.",
         inputs="- `words`: a list of lowercase strings",
         output="The longest common prefix (possibly `\"\"`).",
@@ -44,7 +44,7 @@ PROBLEMS = [
         """,
     ),
     P(
-        "run-length-encoding", "Run-Length Encoding", "easy", [],
+        "run-length-encoding", "Run-Length Encoding", "easy", ["simulation"],
         statement="Encode a string by replacing every run of identical consecutive characters with the character followed by the run length. For example `aaab` becomes `a3b1`.",
         inputs="- `s`: a non-empty string of lowercase letters",
         output="The encoded string.",
@@ -146,7 +146,7 @@ PROBLEMS = [
         """,
     ),
     P(
-        "parse-integer", "Parse an Integer From Text", "medium", [],
+        "parse-integer", "Parse an Integer From Text", "medium", ["simulation"],
         statement="""
         Convert a string `s` to a 32-bit signed integer the way many languages' `atoi` does:
 
@@ -184,7 +184,7 @@ PROBLEMS = [
         """,
     ),
     P(
-        "count-and-say", "Count and Say", "medium", [],
+        "count-and-say", "Count and Say", "medium", ["simulation"],
         statement="The *count-and-say* sequence starts with `\"1\"`. Each next term describes the previous one: `\"1\"` is *one 1* → `\"11\"`, which is *two 1s* → `\"21\"`, then `\"1211\"`, and so on. Return the `n`-th term.",
         inputs="- `n`: a positive integer",
         output="The `n`-th term as a string.",
@@ -213,7 +213,7 @@ PROBLEMS = [
         """,
     ),
     P(
-        "zigzag-rows", "Zigzag Rows", "medium", [],
+        "zigzag-rows", "Zigzag Rows", "medium", ["simulation"],
         statement="Write the string `s` in a zigzag over `num_rows` rows (down the rows, then diagonally back up, and repeat), then read the rows left to right, top to bottom. Return the result.",
         inputs="- `s`: a string\n- `num_rows`: the number of rows",
         output="The row-by-row reading of the zigzag.",
@@ -243,7 +243,7 @@ PROBLEMS = [
         """,
     ),
     P(
-        "multiply-number-strings", "Multiply Numbers Given as Strings", "medium", [],
+        "multiply-number-strings", "Multiply Numbers Given as Strings", "medium", ["math"],
         statement="Given two non-negative integers `a` and `b` as decimal strings, return their product as a string, **without** converting the whole inputs to integers.",
         inputs="- `a`: a string of digits\n- `b`: a string of digits",
         output="The product as a string with no leading zeros.",
@@ -269,7 +269,7 @@ PROBLEMS = [
         """,
     ),
     P(
-        "shortest-palindrome-by-prepending", "Shortest Palindrome by Prepending", "hard", [],
+        "shortest-palindrome-by-prepending", "Shortest Palindrome by Prepending", "hard", ["string-matching"],
         statement="You may add characters only to the **front** of string `s`. Return the shortest palindrome you can make this way.",
         inputs="- `s`: a string of lowercase letters (possibly empty)",
         output="The shortest palindrome that ends with `s`.",

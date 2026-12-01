@@ -1332,3 +1332,8 @@ CATEGORY = {
         },
     ],
 }
+
+# Expanded bank: 40 more hand-written questions per topic in content/bank/core_cs/<topic>.py.
+from .bank.core_cs import extend_core_cs  # noqa: E402
+
+extend_core_cs(CATEGORY)

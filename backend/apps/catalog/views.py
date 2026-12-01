@@ -9,10 +9,10 @@ from apps.progress.models import QuestionProgress, Revisit
 from apps.progress.selectors import local_today, revisit_state
 
 from . import selectors
-from .models import Category, Pattern
+from .models import Category
 from .serializers import (
     CategorySerializer,
-    PatternSerializer,
+    PatternProgressSerializer,
     QuestionDetailSerializer,
     QuestionFilterSerializer,
     QuestionSummarySerializer,
@@ -37,12 +37,11 @@ class TopicListView(APIView):
         return Response(TopicSerializer(topics, many=True).data)
 
 
-class PatternListView(ListAPIView):
-    """GET /patterns/ — coding patterns, for filters."""
+class PatternListView(APIView):
+    """GET /patterns/ — coding patterns with question counts and my progress (the Coding track's sections)."""
 
-    serializer_class = PatternSerializer
-    pagination_class = None
-    queryset = Pattern.objects.all()
+    def get(self, request):
+        return Response(PatternProgressSerializer(selectors.patterns_with_progress(request.user), many=True).data)
 
 
 class QuestionListView(ListAPIView):

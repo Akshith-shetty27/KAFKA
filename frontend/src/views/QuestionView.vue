@@ -198,6 +198,14 @@ watch(slug, () => (askOpen.value = false))
         </RouterLink>
         <span aria-hidden="true">·</span>
         <RouterLink
+          v-if="question.question_type === 'coding' && question.patterns.length"
+          :to="{ name: 'practice', params: { category: 'coding' }, query: { pattern: question.patterns[0].slug } }"
+          class="hover:text-fg"
+        >
+          {{ question.patterns[0].name }}
+        </RouterLink>
+        <RouterLink
+          v-else
           :to="{ name: 'practice', params: { category: question.category.slug }, query: { topic: question.topic.slug } }"
           class="hover:text-fg"
         >

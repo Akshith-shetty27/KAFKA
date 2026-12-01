@@ -1,8 +1,9 @@
 <script setup>
 /**
  * Preparation hub ("Preparation Dashboard"): the three tracks with my
- * progress, then every topic grouped by track (and section for aptitude),
- * each linking into the practice library pre-filtered to that topic.
+ * progress, then each track's sections — coding by pattern (Two Pointers,
+ * Sliding Window, …), aptitude and core CS by topic — each linking into that
+ * track's question list, pre-filtered.
  */
 import { computed, onMounted, ref } from 'vue'
 
@@ -16,8 +17,8 @@ import { useMotion } from '@/motion'
 import { catalogApi } from '@/services/catalog.api'
 
 const load = useAsync(async () => {
-  const [categories, topics] = await Promise.all([catalogApi.categories(), catalogApi.topics()])
-  return { categories, topics }
+  const [categories, topics, patterns] = await Promise.all([catalogApi.categories(), catalogApi.topics(), catalogApi.patterns()])
+  return { categories, topics, patterns }
 })
 onMounted(load.run)
 
@@ -35,16 +36,23 @@ useMotion(
 /** [{ category, groups: [{ section, topics[] }] }] in curriculum order */
 const tracks = computed(() => {
   if (!load.data.value) return []
-  const { categories, topics } = load.data.value
+  const { categories, topics, patterns } = load.data.value
   return categories.map((category) => {
+    // Coding is organised by pattern; the other tracks by topic (aptitude also by section).
+    if (category.slug === 'coding') {
+      const items = patterns
+        .filter((p) => p.question_count > 0)
+        .map((p) => ({ ...p, query: { pattern: p.slug } }))
+      return { category, label: 'Coding patterns', groups: [{ key: 'patterns', section: null, topics: items }] }
+    }
     const groups = []
     for (const topic of topics.filter((t) => t.category.slug === category.slug)) {
       const key = topic.section?.slug ?? '_'
       let group = groups.find((g) => g.key === key)
       if (!group) groups.push((group = { key, section: topic.section, topics: [] }))
-      group.topics.push(topic)
+      group.topics.push({ ...topic, query: { topic: topic.slug } })
     }
-    return { category, groups }
+    return { category, label: `${category.name} topics`, groups }
   })
 })
 </script>
@@ -84,9 +92,9 @@ const tracks = computed(() => {
       </section>
 
       <!-- Topics per track -->
-      <section v-for="({ category, groups }, i) in tracks" :key="category.slug" v-reveal class="mt-24" :aria-labelledby="`topics-${category.slug}`">
+      <section v-for="{ category, label, groups } in tracks" :key="category.slug" v-reveal class="mt-24" :aria-labelledby="`topics-${category.slug}`">
         <header class="flex items-baseline justify-between gap-6 border-b border-rule pb-4">
-          <KEyebrow :id="`topics-${category.slug}`" as="h2">{{ category.name }} topics</KEyebrow>
+          <KEyebrow :id="`topics-${category.slug}`" as="h2">{{ label }}</KEyebrow>
           <RouterLink :to="{ name: 'practice', params: { category: category.slug } }" class="k-eyebrow text-muted hover:text-accent-text">
             All questions →
           </RouterLink>
@@ -97,7 +105,7 @@ const tracks = computed(() => {
           <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <li v-for="topic in group.topics" :key="topic.slug">
               <RouterLink
-                :to="{ name: 'practice', params: { category: category.slug }, query: { topic: topic.slug } }"
+                :to="{ name: 'practice', params: { category: category.slug }, query: topic.query }"
                 class="group flex h-full flex-col bg-surface p-5 transition-colors hover:bg-raised"
               >
                 <span class="flex items-baseline justify-between gap-4">

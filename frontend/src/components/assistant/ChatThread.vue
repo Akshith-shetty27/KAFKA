@@ -3,7 +3,7 @@
  * Scrollable message list. Follows the stream to the bottom while new tokens
  * arrive — unless the student has scrolled up to re-read something.
  */
-import { nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 
 import ChatMessage from './ChatMessage.vue'
 
@@ -11,6 +11,13 @@ const props = defineProps({
   messages: { type: Array, required: true },
   /** Re-mounts the list per conversation, so loaded history appears at once and only new messages animate. */
   conversationKey: { type: [String, Number], default: 'new' },
+  /** Offer one-tap follow-ups under the latest answer (off while a reply is streaming). */
+  followups: { type: Boolean, default: true },
+})
+const emit = defineEmits(['followup'])
+const lastReplyId = computed(() => {
+  const last = props.messages.at(-1)
+  return last?.role === 'assistant' ? last.id : null
 })
 
 const scroller = ref(null)
@@ -53,7 +60,13 @@ watch(
         enter-active-class="transition duration-400 ease-[var(--ease-out-soft)]"
         enter-from-class="translate-y-3 opacity-0"
       >
-        <ChatMessage v-for="m in messages" :key="m.id" :message="m" />
+        <ChatMessage
+          v-for="m in messages"
+          :key="m.id"
+          :message="m"
+          :followups="followups && m.id === lastReplyId"
+          @followup="(prompt) => emit('followup', prompt)"
+        />
       </TransitionGroup>
     </div>
   </div>

@@ -14,11 +14,15 @@ from rest_framework.views import APIView
 from apps.catalog.models import QuestionType
 from apps.catalog.selectors import published_questions
 
-from . import answers, context, services
+from . import answers, context, practice, services
 from .llm import LLMError, get_provider
-from .models import Conversation, Message
+from .models import Conversation, Message, PracticeQuestion
 from .serializers import (
     AnswerCheckSerializer,
+    PracticeAnswerSerializer,
+    PracticeGenerateSerializer,
+    PracticeReviewSerializer,
+    practice_payload,
     ConversationCreateSerializer,
     ConversationDetailSerializer,
     ConversationFilterSerializer,
@@ -242,3 +246,82 @@ class TranscribeView(APIView):
         except LLMError as exc:
             raise AIRequestFailed(exc) from exc
         return Response({"text": text})
+
+
+# --- Practise with AI -----------------------------------------------------------------------------
+
+def _my_practice_question(user, pk) -> PracticeQuestion:
+    pq = PracticeQuestion.objects.filter(user=user, pk=pk).first()
+    if pq is None:
+        raise Http404
+    return pq
+
+
+class PracticeGenerateView(APIView):
+    """
+    POST /practice/ {category, topic?, pattern?, difficulty?, kind?} — a new question for this student.
+
+    Aptitude topics with a generator get a freshly generated question (no AI);
+    other topics get one written by the AI. → 201 with the question (no answer key).
+    """
+
+    throttle_scope = "practice_generate"
+
+    def post(self, request):
+        payload = PracticeGenerateSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        try:
+            pq = practice.generate(request.user, **payload.validated_data)
+        except LLMError as exc:
+            raise AIRequestFailed(exc) from exc
+        return Response(practice_payload(pq), status=status.HTTP_201_CREATED)
+
+
+class PracticeDetailView(APIView):
+    """GET /practice/{id}/ — one of my practice questions (so a refresh keeps it)."""
+
+    def get(self, request, pk):
+        return Response(practice_payload(_my_practice_question(request.user, pk)))
+
+
+class PracticeAnswerView(APIView):
+    """POST /practice/{id}/answer/ {option} — grade a multiple-choice answer (the first answer counts)."""
+
+    def post(self, request, pk):
+        pq = _my_practice_question(request.user, pk)
+        payload = PracticeAnswerSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        return Response(practice.answer_mcq(pq, payload.validated_data["option"].upper()))
+
+
+class PracticeReviewView(APIView):
+    """
+    POST /practice/{id}/review/ — AI feedback on an attempt.
+
+    Concept questions: {answer} → the same feedback as bank questions.
+    Coding problems: {code, language} → an AI code review (the code is read, not run).
+    """
+
+    throttle_scope = "answer_check"
+
+    def post(self, request, pk):
+        pq = _my_practice_question(request.user, pk)
+        payload = PracticeReviewSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        data = payload.validated_data
+        try:
+            if pq.question_type == "coding":
+                code = data.get("code", "")
+                if len(code.strip()) < 10:
+                    raise ValidationError({"code": ["Write your solution first."]})
+                if len(code) > 10000:
+                    raise ValidationError({"code": ["That's too long for a review — keep it under 10,000 characters."]})
+                return Response(practice.review_code(pq, code, data["language"]))
+            answer = data.get("answer", "")
+            if len(answer) < settings.ANSWER_MIN_CHARS:
+                raise ValidationError({"answer": ["Write a little more first — a sentence or two at least."]})
+            if len(answer) > settings.ANSWER_MAX_CHARS:
+                raise ValidationError({"answer": [f"Keep it under {settings.ANSWER_MAX_CHARS} characters."]})
+            return Response(practice.review_concept(pq, answer))
+        except LLMError as exc:
+            raise AIRequestFailed(exc) from exc
