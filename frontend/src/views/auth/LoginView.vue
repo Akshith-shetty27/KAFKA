@@ -9,18 +9,22 @@ import KInput from '@/components/ui/KInput.vue'
 import { useForm } from '@/composables/useForm'
 import { useAuthStore } from '@/stores/auth'
 import { safeRedirect } from '@/utils/format'
+import { lastEmail, rememberSignIn } from '@/utils/rememberSignIn'
 
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 const { submitting, formError, fieldErrors, submit } = useForm()
 
-const form = reactive({ email: '', password: '' })
+// The email used last time on this device is pre-filled; the browser's password manager fills the password.
+const form = reactive({ email: lastEmail(), password: '' })
 const sessionExpired = route.query.expired === '1'
 
 async function onSubmit() {
   const ok = await submit(() => auth.login({ ...form }))
-  if (ok) router.replace(safeRedirect(route.query.redirect))
+  if (!ok) return
+  rememberSignIn({ email: form.email, password: form.password })
+  router.replace(safeRedirect(route.query.redirect))
 }
 </script>
 
@@ -35,13 +39,14 @@ async function onSubmit() {
     Your session expired. Sign in again to continue.
   </p>
 
-  <form class="mt-10 flex flex-col gap-6" novalidate @submit.prevent="onSubmit">
+  <form class="mt-10 flex flex-col gap-6" method="post" action="/login" novalidate @submit.prevent="onSubmit">
     <KErrorState v-if="formError" :message="formError" :retryable="false" />
-    <KInput v-model="form.email" label="Email" type="email" autocomplete="email" required :error="fieldErrors.email" />
+    <KInput v-model="form.email" label="Email" type="email" name="email" autocomplete="username" required :error="fieldErrors.email" />
     <KInput
       v-model="form.password"
       label="Password"
       type="password"
+      name="password"
       autocomplete="current-password"
       required
       :error="fieldErrors.password"

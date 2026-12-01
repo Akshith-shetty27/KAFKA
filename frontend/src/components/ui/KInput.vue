@@ -11,6 +11,8 @@ const props = defineProps({
   error: { type: [String, Array], default: null },
   hint: { type: String, default: '' },
   autocomplete: { type: String, default: undefined },
+  /** Form field name — lets browsers' password managers recognise sign-in fields. */
+  name: { type: String, default: undefined },
   required: { type: Boolean, default: false },
   placeholder: { type: String, default: '' },
   inputmode: { type: String, default: undefined },
@@ -36,6 +38,7 @@ const describedBy = computed(() => [errorText.value && `${id}-error`, props.hint
         v-model="model"
         :type="inputType"
         :autocomplete="autocomplete"
+        :name="name"
         :required="required"
         :placeholder="placeholder"
         :inputmode="inputmode"

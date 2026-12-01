@@ -9,6 +9,7 @@ import KInput from '@/components/ui/KInput.vue'
 import { useForm } from '@/composables/useForm'
 import { useAuthStore } from '@/stores/auth'
 import { browserTimezone, safeRedirect } from '@/utils/format'
+import { rememberSignIn } from '@/utils/rememberSignIn'
 
 const auth = useAuthStore()
 const route = useRoute()
@@ -20,7 +21,9 @@ const form = reactive({ first_name: '', last_name: '', email: '', password: '' }
 async function onSubmit() {
   // The browser's timezone decides what "today" means for streaks.
   const ok = await submit(() => auth.register({ ...form, timezone: browserTimezone() }))
-  if (ok) router.replace(safeRedirect(route.query.redirect))
+  if (!ok) return
+  rememberSignIn({ email: form.email, password: form.password, name: form.first_name })
+  router.replace(safeRedirect(route.query.redirect))
 }
 </script>
 
@@ -31,7 +34,7 @@ async function onSubmit() {
   </h1>
   <p class="mt-6 text-lg text-muted">Two minutes now. A plan for every day after.</p>
 
-  <form class="mt-10 flex flex-col gap-6" novalidate @submit.prevent="onSubmit">
+  <form class="mt-10 flex flex-col gap-6" method="post" action="/register" novalidate @submit.prevent="onSubmit">
     <KErrorState v-if="formError" :message="formError" :retryable="false" />
     <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
       <KInput
@@ -43,11 +46,12 @@ async function onSubmit() {
       />
       <KInput v-model="form.last_name" label="Last name" autocomplete="family-name" :error="fieldErrors.last_name" />
     </div>
-    <KInput v-model="form.email" label="Email" type="email" autocomplete="email" required :error="fieldErrors.email" />
+    <KInput v-model="form.email" label="Email" type="email" name="email" autocomplete="username" required :error="fieldErrors.email" />
     <KInput
       v-model="form.password"
       label="Password"
       type="password"
+      name="new-password"
       autocomplete="new-password"
       required
       hint="At least 8 characters. Avoid common passwords."
