@@ -43,8 +43,8 @@ sign-in cookies work and no CORS setup is needed. (For a paid, always-on setup s
 5. Click **Apply**. The first build takes a few minutes: it installs packages, creates the tables and loads all
    1,160 questions. When it shows **Live**, open
    `https://<your-service>.onrender.com/api/v1/health/` — it should say `"status": "ok"`.
-6. Note the service's address. If it is **not** exactly `https://kafka-api-htg6.onrender.com` (Render adds a suffix
-   when the name is taken), replace that address in `frontend/vercel.json` (three places), commit and push.
+6. Note the service's address (Render adds a suffix when the name is taken, e.g. `kafka-api-htg6.onrender.com`).
+   If it differs from the address in `frontend/vercel.json`, replace it there (three places), commit and push.
 
 ## 3. Website — Vercel
 
