@@ -34,6 +34,7 @@ import { toApiError } from '@/services/http'
 
 // The editor (CodeMirror) and runner load only on coding problems.
 const CodeWorkspace = defineAsyncComponent(() => import('@/components/code/CodeWorkspace.vue'))
+const SqlWorkspace = defineAsyncComponent(() => import('@/components/code/SqlWorkspace.vue'))
 
 const route = useRoute()
 const slug = computed(() => route.params.slug)
@@ -147,6 +148,13 @@ function onSolved(p) {
   justCompleted.value = true
 }
 const isCoding = computed(() => question.value?.question_type === 'coding' && Boolean(question.value.coding?.judge?.cases?.length))
+// SQL questions with a judge get the LeetCode-style workspace (write, Run, Submit) instead of a text box.
+const isSql = computed(() => question.value?.answer_format === 'sql' && Boolean(question.value.sql_judge))
+const hasWorkspace = computed(() => isCoding.value || isSql.value)
+// An accepted SQL Submit completes the question (once).
+function onSqlSolved() {
+  if (progress.value?.status !== 'completed') markComplete()
+}
 
 // From the answer feedback: open the model answer and bring it into view.
 const modelAnswer = ref(null)
@@ -174,7 +182,7 @@ watch(slug, () => (askOpen.value = false))
 
 <template>
   <!-- pb-28 leaves room for the fixed mobile action bar -->
-  <div class="k-container pt-10 pb-28 lg:py-14" :class="isCoding ? 'lg:max-w-[100rem]' : ''">
+  <div class="k-container pt-10 pb-28 lg:py-14" :class="hasWorkspace ? 'lg:max-w-[100rem]' : ''">
     <KErrorState
       v-if="detail.error.value && detail.error.value.status !== 404"
       :message="detail.error.value.message"
@@ -247,11 +255,11 @@ watch(slug, () => (askOpen.value = false))
       </nav>
       </div>
 
-      <div class="mt-8 grid grid-cols-1 gap-14 lg:grid-cols-12" :class="isCoding ? 'lg:gap-8' : 'lg:gap-12'">
-        <article class="min-w-0" :class="[isCoding ? 'lg:col-span-5' : 'lg:col-span-8', question.question_type === 'concept' ? 'k-reading' : '']">
+      <div class="mt-8 grid grid-cols-1 gap-14 lg:grid-cols-12" :class="hasWorkspace ? 'lg:gap-8' : 'lg:gap-12'">
+        <article class="min-w-0" :class="[hasWorkspace ? 'lg:col-span-5' : 'lg:col-span-8', question.question_type === 'concept' ? 'k-reading' : '']">
           <h1
             class="k-display leading-[0.95] normal-case tracking-[-0.035em]"
-            :class="isCoding ? 'text-[clamp(2rem,3.4vw,3rem)]' : 'text-[clamp(2.25rem,5vw,3.75rem)]'"
+            :class="hasWorkspace ? 'text-[clamp(2rem,3.4vw,3rem)]' : 'text-[clamp(2.25rem,5vw,3.75rem)]'"
           >
             {{ question.title }}
           </h1>
@@ -354,7 +362,7 @@ watch(slug, () => (askOpen.value = false))
           <!-- ============================= CONCEPT ============================= -->
           <template v-else>
             <div class="mt-14 flex flex-col gap-12">
-              <AnswerPractice :key="question.slug" :slug="question.slug" :format="question.answer_format" @compare="compareWithModel" />
+              <AnswerPractice v-if="!isSql" :key="question.slug" :slug="question.slug" :format="question.answer_format" @compare="compareWithModel" />
               <div ref="modelAnswer" class="scroll-mt-28">
               <RevealPanel
                 v-model:open="reveal.solution"
@@ -373,8 +381,13 @@ watch(slug, () => (askOpen.value = false))
           </template>
         </article>
 
-        <!-- Coding: the workspace takes the right side; status and facts move under the problem. -->
-        <div v-if="isCoding" class="min-w-0 lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1">
+        <!-- Coding and SQL: the workspace takes the right side; status and facts move under the problem. -->
+        <div v-if="isSql" class="min-w-0 lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1">
+          <div class="flex flex-col lg:sticky lg:top-28 lg:h-[calc(100vh-8.5rem)]">
+            <SqlWorkspace :key="question.slug" :slug="question.slug" :judge="question.sql_judge" class="lg:flex-1" @solved="onSqlSolved" />
+          </div>
+        </div>
+        <div v-else-if="isCoding" class="min-w-0 lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1">
           <div class="flex flex-col lg:sticky lg:top-28 lg:h-[calc(100vh-8.5rem)]">
             <CodeWorkspace
               :key="question.slug"
@@ -389,8 +402,8 @@ watch(slug, () => (askOpen.value = false))
           </div>
         </div>
 
-        <aside :class="isCoding ? 'lg:col-span-5 lg:col-start-1' : 'lg:col-span-4'">
-          <div :class="isCoding ? '' : 'lg:sticky lg:top-28'">
+        <aside :class="hasWorkspace ? 'lg:col-span-5 lg:col-start-1' : 'lg:col-span-4'">
+          <div :class="hasWorkspace ? '' : 'lg:sticky lg:top-28'">
             <QuestionAside
               :question="question"
               :progress="progress"

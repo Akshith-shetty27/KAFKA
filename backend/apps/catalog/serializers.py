@@ -171,6 +171,7 @@ class QuestionDetailSerializer(serializers.ModelSerializer):
             "difficulty",
             "statement",
             "answer_format",
+            "sql_judge",
             "topic",
             "category",
             "patterns",

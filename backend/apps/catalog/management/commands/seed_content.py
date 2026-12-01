@@ -41,6 +41,23 @@ def clean(text: str | None) -> str:
     return textwrap.dedent(text or "").strip()
 
 
+def sql_judge_for(q: dict) -> dict | None:
+    """The in-browser judge for a SQL question: expected results come from running OUR reference query."""
+    from apps.catalog import sql_judge
+    from apps.catalog.content.bank.core_cs.sql_tests import HIDDEN, ORDERED, SCHEMA_CHECKS
+
+    if q.get("answer_format") != "sql":
+        return None
+    if q["slug"] in SCHEMA_CHECKS:
+        return sql_judge.build_schema_judge(SCHEMA_CHECKS[q["slug"]])
+    reference = q.get("solutions", {}).get("sql")
+    if not reference or "**Expected output**" not in q["statement"]:
+        return None
+    return sql_judge.build_query_judge(
+        q["statement"], reference, hidden=HIDDEN.get(q["slug"], []), ordered=q["slug"] in ORDERED
+    )
+
+
 class ContentError(Exception):
     pass
 
@@ -183,6 +200,7 @@ class Command(BaseCommand):
                 "statement": clean(q["statement"]),
                 "explanation": clean(q.get("explanation")),
                 "answer_format": q.get("answer_format", "text"),
+                "sql_judge": sql_judge_for(q),
                 "order": order,
                 "is_published": q.get("published", True),
             },

@@ -8,6 +8,7 @@
 import { indentWithTab } from '@codemirror/commands'
 import { javascript } from '@codemirror/lang-javascript'
 import { python } from '@codemirror/lang-python'
+import { SQLite, sql } from '@codemirror/lang-sql'
 import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language'
 import { Compartment, EditorState } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
@@ -26,7 +27,12 @@ const host = ref(null)
 let view = null
 const languageSlot = new Compartment()
 
-const LANG = { python: () => [python(), indentUnit.of('    ')], javascript: () => [javascript(), indentUnit.of('  ')] }
+const LANG = {
+  python: () => [python(), indentUnit.of('    ')],
+  javascript: () => [javascript(), indentUnit.of('  ')],
+  // SQL is often written as one long line: wrap it rather than scroll it under the line numbers.
+  sql: () => [sql({ dialect: SQLite, upperCaseKeywords: true }), indentUnit.of('  '), EditorView.lineWrapping],
+}
 
 const highlight = HighlightStyle.define([
   { tag: [t.keyword, t.controlKeyword, t.definitionKeyword, t.moduleKeyword, t.operatorKeyword], color: 'var(--k-accent-text)' },

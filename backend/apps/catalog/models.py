@@ -112,6 +112,8 @@ class Question(TimeStampedModel):
     statement = models.TextField(help_text="Markdown.")
     explanation = models.TextField(blank=True, help_text="Markdown. For MCQs it is revealed only after answering.")
     answer_format = models.CharField(max_length=8, choices=AnswerFormat.choices, default=AnswerFormat.TEXT)
+    # SQL questions: datasets + expected results for the in-browser judge (see catalog/sql_judge.py).
+    sql_judge = models.JSONField(null=True, blank=True)
     patterns = models.ManyToManyField(Pattern, blank=True, related_name="questions")
     order = models.PositiveSmallIntegerField(default=0)
     is_published = models.BooleanField(default=True)
