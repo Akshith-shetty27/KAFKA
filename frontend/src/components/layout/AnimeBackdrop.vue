@@ -137,7 +137,7 @@ const PETALS = Array.from({ length: 16 }, (_, i) => ({
   background:
     radial-gradient(7% 9% at 42% 70%, rgb(255 246 220 / 0.95), transparent 70%),
     radial-gradient(30% 22% at 42% 70%, rgb(255 190 140 / 0.45), transparent 75%),
-    linear-gradient(180deg, #121931 0%, #1d2a5e 30%, #4a4a8a 52%, #b56a92 66%, #f0a07e 74%, #3b2550 86%, #1a1130 100%);
+    linear-gradient(180deg, #121931 0%, #1f2a64 28%, #4b4296 50%, #9a72c4 62%, #e590b4 70%, #f0a07e 76%, #3b2550 87%, #1a1130 100%);
   animation: glow 10s ease-in-out infinite alternate;
 }
 @keyframes glow {

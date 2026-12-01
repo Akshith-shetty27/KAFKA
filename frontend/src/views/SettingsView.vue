@@ -219,6 +219,7 @@ async function changePassword() {
           >
             <span
               :data-surface="option.value"
+              data-theme-swatch
               class="k-grid flex h-20 items-end justify-between border border-rule-soft p-3"
             >
               <span class="k-display text-lg tracking-[-0.06em]">K<span class="text-accent">.</span></span>

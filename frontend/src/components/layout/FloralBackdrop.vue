@@ -115,7 +115,7 @@ const falling = Array.from({ length: 12 }, (_, i) => ({
       class="petal"
       :style="{ left: p.left, width: `${p.size}px`, height: `${p.size}px`, animationDuration: p.duration, animationDelay: p.delay, '--drift': p.drift }"
     >
-      <svg viewBox="0 0 20 20"><path d="M10 1 C 17 4, 19 12, 10 19 C 1 12, 3 4, 10 1 Z" fill="#eaa6bc" /></svg>
+      <svg viewBox="0 0 20 20"><path d="M10 1 C 17 4, 19 12, 10 19 C 1 12, 3 4, 10 1 Z" fill="#f0a3a1" /></svg>
     </span>
   </div>
 </template>
@@ -127,11 +127,11 @@ const falling = Array.from({ length: 12 }, (_, i) => ({
   z-index: -1;
   pointer-events: none;
   overflow: hidden;
-  /* Plum at the top, garden teal lower down, with soft pink light. */
+  /* Warm wine-plum at the top into a green garden below, with rose and leaf light. */
   background:
-    radial-gradient(60% 45% at 85% 10%, rgb(234 166 188 / 0.14), transparent 70%),
-    radial-gradient(50% 40% at 5% 95%, rgb(234 166 188 / 0.1), transparent 70%),
-    linear-gradient(170deg, #22161d 0%, #1b1418 45%, #16201f 100%);
+    radial-gradient(60% 45% at 85% 10%, rgb(240 163 161 / 0.15), transparent 70%),
+    radial-gradient(55% 45% at 5% 95%, rgb(126 176 140 / 0.12), transparent 70%),
+    linear-gradient(170deg, #26161a 0%, #1c1415 42%, #14221c 100%);
 }
 
 .peony {

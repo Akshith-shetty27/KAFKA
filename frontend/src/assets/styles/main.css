@@ -134,21 +134,21 @@
     color-scheme: light;
   }
 
-  /* Floral: deep plum and garden teal, blush text, peony-pink accents. */
+  /* Floral: warm wine-plum and garden green, blush text, rose-pink accents. */
   [data-surface='floral'] {
-    --k-bg: #1b1418;
-    --k-surface: #251b21;
-    --k-raised: #2e2229;
-    --k-text: #f6e7eb;
-    --k-text-muted: #bfa1ab; /* 7.7:1 on plum */
-    --k-rule: #4d3843;
-    --k-rule-soft: #34262e;
-    --k-accent: #eaa6bc;
-    --k-accent-text: #f2b8ca;
-    --k-on-accent: #2a1520;
+    --k-bg: #1c1415;
+    --k-surface: #261b1d;
+    --k-raised: #302225;
+    --k-text: #f7e8e6;
+    --k-text-muted: #c2a3a3; /* 7.8:1 on wine-plum */
+    --k-rule: #4f383b;
+    --k-rule-soft: #362628;
+    --k-accent: #f0a3a1;
+    --k-accent-text: #f6b9b5;
+    --k-on-accent: #2b1413;
     --k-danger: #ff8a7a;
     --k-warning: #f2c46d;
-    --k-grid-line: rgb(255 228 238 / 0.04);
+    --k-grid-line: rgb(255 230 226 / 0.04);
     --k-signal: #8fc1b3; /* sage teal from the garden */
     --k-elevation: inset 0 1px 0 rgb(255 220 232 / 0.06), 0 1px 2px rgb(0 0 0 / 0.45), 0 16px 32px -18px rgb(0 0 0 / 0.75);
     --k-elevation-hover: inset 0 1px 0 rgb(255 220 232 / 0.09), 0 2px 4px rgb(0 0 0 / 0.45), 0 24px 44px -18px rgb(0 0 0 / 0.85);
@@ -160,15 +160,15 @@
     color-scheme: dark;
   }
   /* Panels that are always dark (code, the assistant drawer) turn plum on Floral. */
-  [data-surface='floral'] [data-surface='ink'] {
-    --k-bg: #20171c;
-    --k-surface: #2a1f25;
-    --k-raised: #33262d;
-    --k-rule: #4d3843;
-    --k-rule-soft: #3a2b33;
-    --k-accent: #eaa6bc;
-    --k-accent-text: #f2b8ca;
-    --k-on-accent: #2a1520;
+  [data-surface='floral'] [data-surface='ink']:not([data-theme-swatch]) {
+    --k-bg: #211718;
+    --k-surface: #2b1f21;
+    --k-raised: #34262a;
+    --k-rule: #4f383b;
+    --k-rule-soft: #3b2b2e;
+    --k-accent: #f0a3a1;
+    --k-accent-text: #f6b9b5;
+    --k-on-accent: #2b1413;
   }
 
   /* Forest: night meadow under a mountain — near-black moss, warm sunlit gold. */
@@ -197,7 +197,7 @@
     color-scheme: dark;
   }
 
-  /* Anime: twilight navy sky, sakura pink, a touch of sunset orange. */
+  /* Anime: twilight navy sky, lavender accents, sakura pink and a touch of sunset orange. */
   [data-surface='anime'] {
     --k-bg: #121931;
     --k-surface: #19223f;
@@ -206,9 +206,9 @@
     --k-text-muted: #b6bad6;
     --k-rule: #36416b;
     --k-rule-soft: #243052;
-    --k-accent: #ff86ad;
-    --k-accent-text: #ffa3c2;
-    --k-on-accent: #2a0d1d;
+    --k-accent: #b9a4ff;
+    --k-accent-text: #cbbcff;
+    --k-on-accent: #181236;
     --k-danger: #ff8a7a;
     --k-warning: #ffc46d;
     --k-grid-line: rgb(253 243 244 / 0.04);
@@ -223,7 +223,7 @@
     color-scheme: dark;
   }
   /* Always-dark panels follow the scene's own darks on Forest and Anime. */
-  [data-surface='forest'] [data-surface='ink'] {
+  [data-surface='forest'] [data-surface='ink']:not([data-theme-swatch]) {
     --k-bg: #0f130f;
     --k-surface: #151b15;
     --k-raised: #1b231b;
@@ -233,15 +233,15 @@
     --k-accent-text: #ecd193;
     --k-on-accent: #17150b;
   }
-  [data-surface='anime'] [data-surface='ink'] {
+  [data-surface='anime'] [data-surface='ink']:not([data-theme-swatch]) {
     --k-bg: #151c36;
     --k-surface: #1b2444;
     --k-raised: #222c4f;
     --k-rule: #36416b;
     --k-rule-soft: #2a3559;
-    --k-accent: #ff86ad;
-    --k-accent-text: #ffa3c2;
-    --k-on-accent: #2a0d1d;
+    --k-accent: #b9a4ff;
+    --k-accent-text: #cbbcff;
+    --k-on-accent: #181236;
   }
 
   /* Elements that set data-surface also paint their own background/text. */
@@ -709,7 +709,7 @@
   border-bottom: 3px double var(--k-rule);
 }
 :root[data-surface='floral'] .k-app-header {
-  background-color: rgb(27 20 24 / 0.75);
+  background-color: rgb(28 20 21 / 0.75);
 }
 
 /* Newspaper backdrop: fine paper grain over the whole app. */
@@ -726,9 +726,9 @@
   display: block;
 }
 
-/* Anime: the emphasised word in a headline glows sakura-to-sunset, like the reference. */
+/* Anime: the emphasised word in a headline glows lavender → sakura → sunset. */
 [data-surface='anime'] .k-display .k-serif {
-  background: linear-gradient(90deg, #ff86ad, #ffb89a);
+  background: linear-gradient(90deg, #b9a4ff, #ff9cc2 55%, #ffb89a);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
