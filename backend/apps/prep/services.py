@@ -489,7 +489,8 @@ def set_item_completed(item: PlanItem, completed: bool) -> PlanItem:
         item.completed_at = timezone.now()
     elif not completed:
         item.completed_at = None
-    item.save(update_fields=["completed_at"])
+    item.auto_completed = False  # ticked (or unticked) by hand
+    item.save(update_fields=["completed_at", "auto_completed"])
     PreparationPlan.objects.filter(pk=item.phase.plan_id).update(updated_at=timezone.now())
     return item
 
@@ -505,3 +506,45 @@ def check_plan_input(job_description: str) -> None:
         raise ValidationError(
             {"job_description": [f"That's too long — keep it under {settings.PREP_JD_MAX_CHARS:,} characters."]}
         )
+
+
+
+# --- practice items tick themselves off ---------------------------------------------------------
+
+def practice_target(est_hours, available: int) -> int:
+    """Questions to solve for a practice item: about two per estimated hour, 3–10, never more than exist."""
+    target = max(3, min(10, round(float(est_hours) * 2)))
+    return min(target, available) if available else target
+
+
+def solved_since(user, plan, topic_ids) -> int:
+    from apps.progress.models import QuestionProgress
+
+    return QuestionProgress.objects.filter(
+        user=user, status="completed", completed_at__gte=plan.created_at, question__topic_id__in=topic_ids,
+    ).count()
+
+
+def tick_plan_items(user, question) -> list[dict]:
+    """After a question is completed: tick off practice items whose goal is now reached.
+
+    Returns [{plan_id, item_id, title}] for the items ticked off now (for a "ticked off" message).
+    """
+    from apps.catalog.selectors import published_questions
+
+    items = (
+        PlanItem.objects.filter(phase__plan__user=user, mode=PlanItem.Mode.PRACTICE, completed_at__isnull=True,
+                                topics=question.topic)
+        .select_related("phase__plan").prefetch_related("topics").distinct()
+    )
+    ticked = []
+    for item in items:
+        topic_ids = [t.id for t in item.topics.all()]
+        available = published_questions().filter(topic_id__in=topic_ids).count()
+        if solved_since(user, item.phase.plan, topic_ids) >= practice_target(item.est_hours, available):
+            item.completed_at = timezone.now()
+            item.auto_completed = True
+            item.save(update_fields=["completed_at", "auto_completed"])
+            PreparationPlan.objects.filter(pk=item.phase.plan_id).update(updated_at=timezone.now())
+            ticked.append({"plan_id": item.phase.plan_id, "item_id": item.id, "title": item.title})
+    return ticked

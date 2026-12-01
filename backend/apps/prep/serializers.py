@@ -54,13 +54,29 @@ class PlanItemSerializer(serializers.ModelSerializer):
     topics = serializers.SerializerMethodField()
     patterns = serializers.SerializerMethodField()
     mock_prompt = serializers.SerializerMethodField()
+    practice = serializers.SerializerMethodField()
 
     class Meta:
         model = PlanItem
         fields = [
             "id", "title", "mode", "mode_label", "category", "category_label", "importance", "reason", "subtopics",
-            "activities", "est_hours", "completed", "completed_at", "topics", "patterns", "lesson", "mock_prompt",
+            "activities", "est_hours", "completed", "completed_at", "auto_completed", "topics", "patterns", "lesson",
+            "mock_prompt", "practice",
         ]
+
+    def get_practice(self, item):
+        """Practice items: {solved, target} — questions solved in its topics since the plan was made."""
+        from .services import practice_target
+
+        topics = list(item.topics.all())
+        if item.mode != PlanItem.Mode.PRACTICE or not topics:
+            return None
+        progress = self.context.get("topic_progress", {})
+        solved_by_topic = self.context.get("solved_since", {})
+        available = sum(getattr(progress.get(t.slug), "question_count", 0) for t in topics)
+        target = practice_target(item.est_hours, available)
+        solved = sum(solved_by_topic.get(t.id, 0) for t in topics)
+        return {"solved": min(solved, target), "target": target}
 
     def get_mock_prompt(self, item):
         plan = self.context.get("plan")
@@ -118,5 +134,6 @@ class PlanDetailSerializer(serializers.ModelSerializer):
         return _progress(plan)
 
     def get_phases(self, plan):
-        context = {"topic_progress": getattr(plan, "topic_progress", {}), "plan": plan}
+        context = {"topic_progress": getattr(plan, "topic_progress", {}), "plan": plan,
+                   "solved_since": getattr(plan, "solved_since", {})}
         return PlanPhaseSerializer(plan.phases.all(), many=True, context=context).data

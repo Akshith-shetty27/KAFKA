@@ -131,6 +131,8 @@ class PlanItem(models.Model):
     topics = models.ManyToManyField(Topic, blank=True, related_name="plan_items")
     patterns = models.ManyToManyField(Pattern, blank=True, related_name="plan_items")
     completed_at = models.DateTimeField(null=True, blank=True)
+    # Practice items tick themselves off when enough questions in their topics are solved.
+    auto_completed = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["order"]

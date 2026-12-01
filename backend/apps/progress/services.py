@@ -95,6 +95,7 @@ def submit_answer(user, question: Question, option_id: int) -> AnswerResult:
         log_event(user, Event.ANSWERED, question=question, is_correct=option.is_correct)
         if newly_completed:
             log_event(user, Event.COMPLETED, question=question)
+    progress.plan_ticks = _tick_plans(user, question) if newly_completed else []
 
     correct = question.options.get(is_correct=True)
     return AnswerResult(
@@ -121,7 +122,15 @@ def mark_completed(user, question: Question) -> QuestionProgress:
             progress.save()
             log_event(user, Event.COMPLETED, question=question)
             schedule_revisit(user, question)
+            progress.plan_ticks = _tick_plans(user, question)
     return progress
+
+
+def _tick_plans(user, question) -> list[dict]:
+    """Study-plan items this completion ticked off (see prep.services.tick_plan_items)."""
+    from apps.prep.services import tick_plan_items
+
+    return tick_plan_items(user, question)
 
 
 def reset_progress(user, question: Question) -> None:

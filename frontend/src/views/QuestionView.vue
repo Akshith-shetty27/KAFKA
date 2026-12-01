@@ -28,6 +28,7 @@ import KSkeleton from '@/components/ui/KSkeleton.vue'
 import { useAsync } from '@/composables/useAsync'
 import { catalogApi } from '@/services/catalog.api'
 import { progressApi } from '@/services/progress.api'
+import { announcePlanTicks } from '@/composables/usePlanTicks'
 import { useToast } from '@/composables/useToast'
 import { toApiError } from '@/services/http'
 
@@ -105,14 +106,17 @@ const submitAnswer = (optionId) =>
     const r = await progressApi.answer(slug.value, optionId)
     progress.value = r.progress
     celebrateIfCompleted(before, r.progress)
+    announcePlanTicks(r.plan_ticks)
     mcqResult.value = { selectedId: optionId, correctId: r.correct_option_id, explanation: r.explanation, isCorrect: r.is_correct }
   })
 
 const markComplete = () =>
   act(async () => {
     const before = progress.value?.status
-    progress.value = await progressApi.complete(slug.value)
-    celebrateIfCompleted(before, progress.value)
+    const updated = await progressApi.complete(slug.value)
+    progress.value = updated
+    celebrateIfCompleted(before, updated)
+    announcePlanTicks(updated.plan_ticks)
   })
 
 const resetProgress = () =>

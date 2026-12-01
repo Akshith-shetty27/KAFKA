@@ -59,10 +59,19 @@ const progress = computed(() => {
   }
 })
 
+// A lesson's quiz passed (4 of 5 or better): tick it off, unless it already is.
+function lessonPassed(item) {
+  if (!item.completed) {
+    toggle(item)
+    toast.success(`Lesson passed — “${item.title}” ticked off.`)
+  }
+}
+
 async function toggle(item) {
   if (pending.value.has(item.id)) return
   const next = !item.completed
   item.completed = next // optimistic
+  item.auto_completed = false
   justTicked.value = next ? item.id : null
   pending.value.add(item.id)
   try {
@@ -238,6 +247,20 @@ function patternLink(p) {
                         </li>
                       </ul>
 
+                      <!-- practice goal: solves in the linked topics since the plan was made -->
+                      <div v-if="item.practice" class="mt-5">
+                        <div class="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                          <span :class="item.practice.solved >= item.practice.target ? 'text-accent-text' : 'text-muted'">
+                            <template v-if="item.completed && item.auto_completed">Goal reached — ticked off automatically</template>
+                            <template v-else>Solve {{ item.practice.target }} questions in these topics — it ticks itself off</template>
+                          </span>
+                          <span class="font-mono">{{ item.practice.solved }}/{{ item.practice.target }}</span>
+                        </div>
+                        <span class="mt-2 block h-1 bg-rule-soft" aria-hidden="true">
+                          <span class="block h-full bg-accent transition-[width] duration-500" :style="{ width: `${(item.practice.solved / item.practice.target) * 100}%` }" />
+                        </span>
+                      </div>
+
                       <div v-if="item.topics.length || item.patterns.length" class="mt-5 flex flex-wrap gap-2 border-t border-rule-soft pt-4">
                         <RouterLink
                           v-for="t in item.topics"
@@ -263,6 +286,7 @@ function patternLink(p) {
                         :plan-id="plan.id"
                         :item="item"
                         @loaded="(lesson) => (item.lesson = lesson)"
+                        @passed="lessonPassed(item)"
                       />
 
                       <div v-if="item.mode === 'mock' && item.mock_prompt" class="mt-5 border-t border-rule-soft pt-4">

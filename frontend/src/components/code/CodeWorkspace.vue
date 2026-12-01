@@ -17,6 +17,7 @@ import SolutionReview from '@/components/code/SolutionReview.vue'
 import SolvedCelebration from '@/components/code/SolvedCelebration.vue'
 import KIcon from '@/components/ui/KIcon.vue'
 import { confirmDialog } from '@/composables/useConfirm'
+import { announcePlanTicks } from '@/composables/usePlanTicks'
 import { useToast } from '@/composables/useToast'
 import { LANGUAGES, runCode, runnerState, timeLimitSeconds, warm } from '@/runner'
 import { toApiError } from '@/services/http'
@@ -200,7 +201,8 @@ async function store(result) {
       autoReview.value = false
     }
     if (outcome.first_solve) emit('solved', outcome.progress)
-    if (outcome.revisit && !outcome.revisit.due) emit('revisited', outcome.revisit)
+    announcePlanTicks(outcome.plan_ticks)
+    if (outcome.revisited) emit('revisited', outcome.revisit) // only an actual revisit, not a first solve
     if (result.verdict === 'accepted' && !props.interview) await celebrate(result, outcome.first_solve)
   } catch (err) {
     // Show the specific reason (a field message) rather than the generic "correct the highlighted fields".

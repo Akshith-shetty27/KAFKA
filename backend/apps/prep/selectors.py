@@ -22,6 +22,12 @@ def plan_detail(user, pk) -> PreparationPlan | None:
     if plan is not None:
         # The student's progress on every topic a plan item links to (one query).
         plan.topic_progress = {t.slug: t for t in topics_with_progress(user)}
+        # Questions solved per topic since the plan was made (practice goals count these).
+        from apps.progress.models import QuestionProgress
+
+        rows = (QuestionProgress.objects.filter(user=user, status="completed", completed_at__gte=plan.created_at)
+                .values("question__topic_id").annotate(n=Count("id")))
+        plan.solved_since = {r["question__topic_id"]: r["n"] for r in rows}
     return plan
 
 

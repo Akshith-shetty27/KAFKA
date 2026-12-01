@@ -16,7 +16,8 @@ const props = defineProps({
   planId: { type: Number, required: true },
   item: { type: Object, required: true },
 })
-const emit = defineEmits(['loaded'])
+const emit = defineEmits(['loaded', 'passed'])
+const PASS_MARK = 4 // of 5: the lesson then ticks itself off in the plan
 
 const toast = useToast()
 const open = ref(false)
@@ -48,7 +49,10 @@ async function start() {
 }
 
 function choose(qIndex, option) {
-  if (picked[qIndex] === undefined) picked[qIndex] = option
+  if (picked[qIndex] !== undefined) return
+  picked[qIndex] = option
+  const quiz = lesson.value?.quiz ?? []
+  if (Object.keys(picked).length === quiz.length && score.value >= Math.min(PASS_MARK, quiz.length)) emit('passed')
 }
 function optionClass(q, qIndex, o) {
   if (picked[qIndex] === undefined) return 'border-rule-soft hover:border-accent'

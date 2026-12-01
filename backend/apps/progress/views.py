@@ -51,7 +51,7 @@ class QuestionAnswerView(APIView):
         payload = AnswerInputSerializer(data=request.data)
         payload.is_valid(raise_exception=True)
         result = services.submit_answer(request.user, question, payload.validated_data["option_id"])
-        return Response(AnswerResultSerializer(result).data)
+        return Response({**AnswerResultSerializer(result).data, "plan_ticks": getattr(result.progress, "plan_ticks", [])})
 
 
 class QuestionProgressView(APIView):
@@ -65,7 +65,7 @@ class QuestionProgressView(APIView):
         payload = ProgressUpdateSerializer(data=request.data)
         payload.is_valid(raise_exception=True)
         progress = services.mark_completed(request.user, question)
-        return Response(ProgressStateSerializer(progress).data)
+        return Response({**ProgressStateSerializer(progress).data, "plan_ticks": getattr(progress, "plan_ticks", [])})
 
     def delete(self, request, slug):
         services.reset_progress(request.user, _get_question(slug))
@@ -143,6 +143,8 @@ class SubmissionListView(APIView):
                 "progress": ProgressStateSerializer(outcome.progress).data if outcome.progress else None,
                 "first_solve": outcome.first_solve,
                 "revisit": _revisit_of(request.user, question),
+                "revisited": outcome.revisit is not None,  # this submission completed a due revisit
+                "plan_ticks": getattr(outcome.progress, "plan_ticks", []) if outcome.first_solve else [],
             },
             status=status.HTTP_201_CREATED,
         )

@@ -35,8 +35,9 @@ class RevisitTests(APITestCase):
         Revisit.objects.filter(user=self.user, question__slug=slug).update(due_on=self.today)
 
     def test_first_solve_schedules_a_revisit_in_three_days(self):
-        self.submit()
+        response = self.submit().json()
         self.assertEqual(self.revisit().due_on, self.today + timedelta(days=3))
+        self.assertFalse(response["revisited"])  # a first solve isn't a revisit
 
     def test_a_struggle_comes_back_tomorrow(self):
         self.submit(result="wrong_answer", passed=0)
@@ -48,6 +49,7 @@ class RevisitTests(APITestCase):
         self.submit()
         self.make_due()
         response = self.submit()
+        self.assertTrue(response.json()["revisited"])
         self.assertEqual(response.json()["revisit"]["due_on"], (self.today + timedelta(days=7)).isoformat())
         self.assertEqual(self.revisit().stage, 1)
         self.submit()  # not due any more: nothing changes
