@@ -22,13 +22,13 @@ const HeroScene = defineAsyncComponent(() => import('@/components/landing/HeroSc
 const auth = useAuthStore()
 const startTo = computed(() => (auth.isAuthenticated ? { name: 'dashboard' } : { name: 'register' }))
 
-// --- hero scene: one point per real question, coloured by track ------------------------
-const TRACK_COLORS = { coding: '#22dcc8', aptitude: '#7fd3e6', 'core-cs': '#9c988c' }
+// --- hero scene: one point per real question, all in one mint so the globe reads evenly ---
+const GLOBE_COLOR = '#5ee6c9'
 const stats = ref(null)
 const showScene = ref(false)
 const sceneFailed = ref(false)
 const bands = computed(() =>
-  (stats.value?.tracks ?? []).map((t) => ({ ...t, color: TRACK_COLORS[t.slug] ?? '#fffcf2' })),
+  (stats.value?.tracks ?? []).map((t) => ({ ...t, color: GLOBE_COLOR })),
 )
 onMounted(async () => {
   try {
