@@ -34,6 +34,7 @@ async function signOut() {
           v-for="item in appNav"
           :key="item.label"
           :to="item.to"
+          :data-tour="item.tour"
           class="k-label inline-flex items-center gap-2 border-b pb-1 whitespace-nowrap transition-colors hover:text-fg"
           :class="isActive(item) ? 'border-fg' : 'border-transparent'"
           :aria-current="isActive(item) ? 'page' : undefined"

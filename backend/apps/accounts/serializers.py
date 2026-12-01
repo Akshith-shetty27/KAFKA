@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.utils import timezone
 from rest_framework import serializers
 
 from .models import UserProfile, validate_timezone
@@ -9,6 +10,9 @@ User = get_user_model()
 
 
 class ProfileSerializer(serializers.ModelSerializer):
+    # The guided tour: read as a flag; writing true records when it was finished, false resets it (replay).
+    tour_completed = serializers.BooleanField(required=False, write_only=True)
+
     class Meta:
         model = UserProfile
         fields = [
@@ -19,7 +23,18 @@ class ProfileSerializer(serializers.ModelSerializer):
             "daily_goal",
             "timezone",
             "theme",
+            "tour_completed",
         ]
+
+    def validate(self, attrs):
+        if "tour_completed" in attrs:
+            attrs["tour_completed_at"] = timezone.now() if attrs.pop("tour_completed") else None
+        return attrs
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data["tour_completed"] = instance.tour_completed_at is not None
+        return data
 
 
 class UserSerializer(serializers.ModelSerializer):

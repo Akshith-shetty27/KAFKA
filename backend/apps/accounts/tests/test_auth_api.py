@@ -197,6 +197,21 @@ class MeTests(APITestCase):
         self.assertEqual(self.user.profile.theme, "ink")
 
 
+    def test_guided_tour_is_remembered_per_account_and_can_be_replayed(self):
+        me = lambda: self.client.get(reverse("auth-me")).json()["profile"]  # noqa: E731
+        self.assertFalse(me()["tour_completed"])  # a new account sees the tour
+        done = self.client.patch(reverse("auth-me"), {"profile": {"tour_completed": True}}, format="json")
+        self.assertEqual(done.status_code, 200)
+        self.assertTrue(done.json()["profile"]["tour_completed"])
+        self.user.refresh_from_db()
+        self.assertIsNotNone(self.user.profile.tour_completed_at)
+        # Saving other settings doesn't bring the tour back.
+        self.client.patch(reverse("auth-me"), {"profile": {"theme": "news"}}, format="json")
+        self.assertTrue(me()["tour_completed"])
+        # "Take the tour again" resets it.
+        self.client.patch(reverse("auth-me"), {"profile": {"tour_completed": False}}, format="json")
+        self.assertFalse(me()["tour_completed"])
+
 class ChangePasswordTests(APITestCase):
     def setUp(self):
         self.user = make_user()

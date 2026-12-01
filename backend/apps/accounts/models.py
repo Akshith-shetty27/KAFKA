@@ -102,6 +102,8 @@ class UserProfile(TimeStampedModel):
         help_text="Used to decide what 'today' means for streaks and daily activity.",
     )
     theme = models.CharField(max_length=8, choices=Theme.choices, default=Theme.INK)
+    # When the student finished (or skipped) the guided tour of KAFKA; empty = show it on their next visit.
+    tour_completed_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return f"Profile of {self.user}"

@@ -13,6 +13,7 @@ import KSelect from '@/components/ui/KSelect.vue'
 import { useForm } from '@/composables/useForm'
 import { useToast } from '@/composables/useToast'
 import { prefersReducedMotion } from '@/motion'
+import { startTour } from '@/composables/useTour'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
@@ -202,7 +203,7 @@ async function changePassword() {
         <p class="mt-4 max-w-xs text-muted">Pick the look you study best in. It's saved to your account, so it follows you to every device.</p>
       </div>
       <div class="lg:col-span-7 lg:col-start-6">
-        <div class="grid max-w-xl grid-cols-2 gap-4 sm:grid-cols-3" role="radiogroup" aria-label="Theme">
+        <div class="grid max-w-xl grid-cols-2 gap-4 sm:grid-cols-3" role="radiogroup" aria-label="Theme" data-tour="themes">
           <button
             v-for="(option, i) in THEMES"
             :key="option.value"
@@ -230,6 +231,17 @@ async function changePassword() {
           </button>
         </div>
         <KErrorState v-if="themeForm.formError.value" class="mt-4 max-w-md" :message="themeForm.formError.value" :retryable="false" />
+      </div>
+    </section>
+
+    <!-- Guided tour -->
+    <section v-reveal class="mt-16 grid grid-cols-1 gap-12 border-t border-rule pt-10 lg:grid-cols-12">
+      <div class="lg:col-span-4">
+        <KEyebrow as="h2">Guided tour</KEyebrow>
+        <p class="mt-4 max-w-xs text-muted">A one-minute walk through KAFKA: where to practise, interview, track progress and ask for help.</p>
+      </div>
+      <div class="lg:col-span-7 lg:col-start-6">
+        <KButton variant="ghost" icon="arrow-right" @click="startTour">Take the tour again</KButton>
       </div>
     </section>
 

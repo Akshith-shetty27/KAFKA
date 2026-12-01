@@ -1,7 +1,9 @@
 <script setup>
-import { defineAsyncComponent } from 'vue'
+import { defineAsyncComponent, watch } from 'vue'
+import { useRoute } from 'vue-router'
 
 import { focusMode } from '@/composables/useFocusMode'
+import { startTour, tourActive } from '@/composables/useTour'
 import { useAuthStore } from '@/stores/auth'
 
 import AppFooter from './AppFooter.vue'
@@ -13,7 +15,24 @@ const FloralBackdrop = defineAsyncComponent(() => import('./FloralBackdrop.vue')
 const NewsBackdrop = defineAsyncComponent(() => import('./NewsBackdrop.vue'))
 const ForestBackdrop = defineAsyncComponent(() => import('./ForestBackdrop.vue'))
 const AnimeBackdrop = defineAsyncComponent(() => import('./AnimeBackdrop.vue'))
+const ProductTour = defineAsyncComponent(() => import('@/components/tour/ProductTour.vue'))
 const auth = useAuthStore()
+const route = useRoute()
+
+// The guided tour starts by itself once per account, on the dashboard (never during a mock
+// interview). Skipping or finishing records it on the server; Settings can replay it.
+let autoStarted = false
+watch(
+  () => [auth.user?.profile?.tour_completed, route.name, focusMode.value],
+  ([done, name, focus]) => {
+    if (done !== false || name !== 'dashboard' || focus || tourActive.value || autoStarted) return
+    autoStarted = true
+    setTimeout(() => {
+      if (route.name === 'dashboard' && !focusMode.value) startTour()
+    }, 900)
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -42,5 +61,6 @@ const auth = useAuthStore()
       </RouterView>
     </main>
     <AppFooter v-if="!focusMode" />
+    <ProductTour v-if="tourActive && !focusMode" />
   </div>
 </template>
