@@ -87,13 +87,37 @@ onMounted(() => {
 // Study plans (newest first). A failure here only hides the list — chat still works.
 const plans = ref([])
 const plansError = ref(false)
-onMounted(async () => {
+async function loadPlans() {
   try {
     plans.value = (await prepApi.list({ page_size: 5 })).results
   } catch {
     plansError.value = true
   }
-})
+}
+onMounted(loadPlans)
+
+const deletingPlan = ref(null)
+async function deletePlan(p) {
+  const ok = await confirmDialog({
+    title: 'Delete this study plan?',
+    message: `“${p.role}${p.company ? ` · ${p.company}` : ''}” and its lessons will be deleted. Your progress on questions isn’t affected. This can’t be undone.`,
+    confirmLabel: 'Delete',
+    tone: 'danger',
+  })
+  if (!ok) return
+  deletingPlan.value = p.id
+  try {
+    await prepApi.remove(p.id)
+  } catch (err) {
+    toast.error(`Couldn't delete the study plan: ${err.apiError?.message ?? 'please try again.'}`)
+    return
+  } finally {
+    deletingPlan.value = null
+  }
+  plans.value = plans.value.filter((x) => x.id !== p.id)
+  toast.success('Study plan deleted.')
+  loadPlans() // top the list back up with older plans
+}
 
 const question = computed(() => chat.conversation.value?.question ?? null)
 const capabilities = computed(() => chat.conversation.value?.capabilities ?? { hint: false, explain: false, review: false })
@@ -159,8 +183,8 @@ function useSuggestion(text) {
       <section v-if="plans.length" class="mt-8" aria-labelledby="plans-title">
         <p id="plans-title" class="k-eyebrow text-muted">Study plans</p>
         <ul class="mt-3 flex flex-col">
-          <li v-for="p in plans" :key="p.id" class="border-b border-rule-soft">
-            <RouterLink :to="{ name: 'plan', params: { id: p.id } }" class="block py-3 text-muted transition-colors hover:text-fg">
+          <li v-for="p in plans" :key="p.id" class="group relative border-b border-rule-soft transition-opacity" :class="deletingPlan === p.id ? 'opacity-40' : ''">
+            <RouterLink :to="{ name: 'plan', params: { id: p.id } }" class="block py-3 pr-8 text-muted transition-colors hover:text-fg">
               <span class="block truncate text-sm font-medium">{{ p.role }}<template v-if="p.company"> · {{ p.company }}</template></span>
               <span class="mt-1 flex items-center gap-3 text-xs">
                 <span class="font-mono">{{ p.progress.completed_items }}/{{ p.progress.total_items }}</span>
@@ -172,6 +196,17 @@ function useSuggestion(text) {
                 </span>
               </span>
             </RouterLink>
+            <!-- Always visible (dimmed) so it works on touch screens too. -->
+            <button
+              type="button"
+              class="absolute top-3 right-0 flex size-6 items-center justify-center text-muted opacity-60 transition-opacity group-hover:opacity-100 hover:text-danger focus:opacity-100 disabled:opacity-30"
+              :aria-label="`Delete the study plan ${p.role}${p.company ? ` at ${p.company}` : ''}`"
+              title="Delete this study plan"
+              :disabled="deletingPlan === p.id"
+              @click="deletePlan(p)"
+            >
+              <KIcon name="x" :size="14" />
+            </button>
           </li>
         </ul>
       </section>
