@@ -136,7 +136,8 @@ const router = createRouter({
   routes,
   scrollBehavior(to, from, savedPosition) {
     if (savedPosition) return savedPosition
-    if (to.hash) return { el: to.hash, top: 88 }
+    // Same page (e.g. the landing navbar's About): glide there; from another page: jump.
+    if (to.hash) return { el: to.hash, top: 88, behavior: to.path === from.path ? 'smooth' : 'auto' }
     return { top: 0 }
   },
 })

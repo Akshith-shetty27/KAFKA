@@ -2,7 +2,7 @@
 /**
  * Public landing page, set in deep space (a two-layer starfield behind the
  * whole page): 001 hero with the question planet · 002 how it works ·
- * 003 the three tracks · "show up" closing section.
+ * 003 the three tracks · "show up" closing section · about the maker (content/about.js).
  * The hero's question count is real (catalog stats). The closing section's
  * numbers (07-day streak, weekly bars) are illustrative marketing visuals,
  * not user data — the dashboard shows the real thing.
@@ -11,6 +11,7 @@ import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
 
 import KArrowLink from '@/components/ui/KArrowLink.vue'
 import KBarChart from '@/components/ui/KBarChart.vue'
+import { about } from '@/content/about'
 import { loadScrollTrigger, useMotion } from '@/motion'
 import { catalogApi } from '@/services/catalog.api'
 import { useAuthStore } from '@/stores/auth'
@@ -68,6 +69,12 @@ useMotion(
       duration: 0.8,
       stagger: 0.12,
       scrollTrigger: { trigger: q('.k-story-tracks')[0], start: 'top 80%' },
+    })
+    gsap.from(q('.k-about-photo'), {
+      y: 32,
+      opacity: 0,
+      duration: 0.9,
+      scrollTrigger: { trigger: q('.k-about-photo')[0], start: 'top 85%' },
     })
     // Closing lines drift into alignment as the section scrolls into view.
     q('.k-story-line').forEach((line, i) => {
@@ -236,6 +243,39 @@ const week = [
         <KArrowLink :to="startTo">Enter Kafka</KArrowLink>
       </div>
     </div>
+  </section>
+
+  <!-- ABOUT ---------------------------------------------------------------------------- -->
+  <section id="about" class="scroll-mt-24 border-t border-rule" aria-labelledby="about-title">
+    <div class="k-container grid grid-cols-1 items-center gap-10 py-20 md:grid-cols-12 md:gap-12 lg:py-28">
+      <figure class="k-about-photo mx-auto w-full max-w-[18rem] md:col-span-4 md:max-w-none">
+        <div class="aspect-[4/5] overflow-hidden rounded-[28px] border border-rule bg-surface">
+          <img
+            :src="about.photo"
+            :alt="about.photoAlt"
+            loading="lazy"
+            decoding="async"
+            class="h-full w-full object-cover"
+            :style="{ objectPosition: about.photoFocus, transform: `scale(${about.photoZoom})`, transformOrigin: about.photoFocus }"
+          />
+        </div>
+      </figure>
+      <div class="min-w-0 md:col-span-8 lg:col-span-7 lg:col-start-6">
+        <p class="k-eyebrow text-muted">About</p>
+        <h2 id="about-title" class="k-story-head k-display mt-5 text-[clamp(2.25rem,5vw,4.25rem)]">
+          {{ about.heading }}<span class="text-accent">.</span>
+        </h2>
+        <p class="mt-8 max-w-2xl text-lg leading-relaxed text-muted sm:text-xl">{{ about.bio }}</p>
+        <ul v-if="about.links.length" class="mt-8 flex flex-wrap gap-x-8 gap-y-3">
+          <li v-for="link in about.links" :key="link.href">
+            <a :href="link.href" target="_blank" rel="noopener noreferrer" class="k-label border-b border-current pb-1 hover:text-accent-text">{{ link.label }}</a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
     <div class="k-container flex flex-col gap-3 border-t border-rule py-8 sm:flex-row sm:items-center sm:justify-between">
       <span class="k-display text-xl tracking-[-0.06em]">KAFKA<span class="text-accent">.</span></span>
       <p class="k-eyebrow text-muted">Built for placement season</p>

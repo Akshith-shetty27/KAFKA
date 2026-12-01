@@ -18,4 +18,5 @@ export const appNav = [
 export const publicNav = [
   { label: 'How it works', to: { name: 'landing', hash: '#method' } },
   { label: 'Tracks', to: { name: 'landing', hash: '#prepare' } },
+  { label: 'About', to: { name: 'landing', hash: '#about' } },
 ]
