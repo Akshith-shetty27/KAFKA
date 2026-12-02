@@ -1,0 +1,136 @@
+<!doctype html>
+<!--
+  KAFKA's link-preview card (Open Graph / Twitter), 1200 × 630.
+  Rendered to public/og-image.jpg by og/render-og-image.sh — edit this file and re-run that script.
+  Mirrors the landing hero: the same headline, fonts and the mint dotted globe.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500&family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@600;700&family=JetBrains+Mono:wght@400;500&display=block"
+    />
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { width: 1200px; height: 630px; overflow: hidden; background: #050505; }
+      body {
+        position: relative;
+        color: #fffcf2;
+        font-family: 'DM Sans', sans-serif;
+        background:
+          radial-gradient(500px 400px at 900px 300px, rgb(94 230 201 / 0.13), transparent 70%),
+          radial-gradient(700px 500px at 120px 640px, rgb(34 220 200 / 0.06), transparent 70%),
+          #050505;
+      }
+      canvas { position: absolute; inset: 0; }
+      .grid {
+        position: absolute; inset: 0;
+        background-image:
+          linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px),
+          linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+        background-size: 150px 150px;
+      }
+      .content { position: absolute; left: 72px; top: 64px; bottom: 56px; width: 640px; display: flex; flex-direction: column; }
+      .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 15px; letter-spacing: 0.32em; color: #8e8b82; text-transform: uppercase; }
+      .eyebrow b { color: #5ee6c9; font-weight: 500; }
+      h1 {
+        margin-top: 26px;
+        font-family: 'Inter Tight', sans-serif; font-weight: 700; text-transform: uppercase;
+        font-size: 86px; line-height: 0.9; letter-spacing: -0.045em;
+      }
+      h1 .serif { font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; text-transform: none; letter-spacing: -0.02em; font-size: 1.04em; }
+      h1 .dot { color: #5ee6c9; }
+      .tracks { margin-top: auto; display: flex; flex-wrap: wrap; gap: 10px; }
+      .tracks span {
+        border: 1px solid #2a2a2a; background: rgb(255 255 255 / 0.03);
+        padding: 9px 14px; font-size: 17px; color: #d8d5cc; border-radius: 2px;
+      }
+      .footer { margin-top: 26px; display: flex; align-items: baseline; gap: 22px; }
+      .logo { font-family: 'Inter Tight', sans-serif; font-weight: 700; font-size: 30px; letter-spacing: -0.06em; }
+      .logo i { color: #5ee6c9; font-style: normal; }
+      .url { font-family: 'JetBrains Mono', monospace; font-size: 17px; color: #8e8b82; }
+    </style>
+  </head>
+  <body>
+    <div class="grid"></div>
+    <canvas id="sky" width="1200" height="630"></canvas>
+    <div class="content">
+      <p class="eyebrow">Interview preparation <b>·</b> for placements</p>
+      <h1>Your next<br /><span class="serif">big thing</span><br />starts here<span class="dot">.</span></h1>
+      <div class="tracks">
+        <span>Coding</span><span>Aptitude</span><span>Core CS</span><span>AI mock interviews</span><span>Ask KAFKA</span>
+      </div>
+      <div class="footer">
+        <span class="logo">KAFKA<i>.</i></span>
+        <span class="url">kafka-phi.vercel.app</span>
+      </div>
+    </div>
+    <script>
+      // Deterministic pseudo-random, so the card renders the same every time.
+      let seed = 7
+      const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+      const ctx = document.getElementById('sky').getContext('2d')
+
+      // Stars
+      for (let i = 0; i < 170; i++) {
+        const x = rand() * 1200, y = rand() * 630, r = rand() * 1.1 + 0.2
+        ctx.fillStyle = `rgba(255, 252, 242, ${0.15 + rand() * 0.45})`
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill()
+      }
+
+      // The globe: points on a sphere (Fibonacci spiral), tilted, lit from the front.
+      const CX = 900, CY = 300, R = 178
+      const tiltX = -0.32, tiltY = 0.55
+      function project(x, y, z) {
+        let y1 = y * Math.cos(tiltX) - z * Math.sin(tiltX)
+        let z1 = y * Math.sin(tiltX) + z * Math.cos(tiltX)
+        let x2 = x * Math.cos(tiltY) + z1 * Math.sin(tiltY)
+        let z2 = -x * Math.sin(tiltY) + z1 * Math.cos(tiltY)
+        return { x: CX + x2 * R, y: CY + y1 * R, z: z2 }
+      }
+      function dot(p, size, alpha, color = '94, 230, 201') {
+        ctx.fillStyle = `rgba(${color}, ${alpha})`
+        ctx.beginPath(); ctx.arc(p.x, p.y, size, 0, Math.PI * 2); ctx.fill()
+      }
+
+      const ring = []
+      for (let i = 0; i < 520; i++) {
+        const a = (i / 520) * Math.PI * 2
+        const rr = 1.55 + (rand() - 0.5) * 0.12
+        const p = project(Math.cos(a) * rr, (rand() - 0.5) * 0.05, Math.sin(a) * rr)
+        ring.push(p)
+      }
+      const behind = ring.filter((p) => p.z < 0), front = ring.filter((p) => p.z >= 0)
+      for (const p of behind) dot(p, 1.3, 0.18)
+
+      const N = 1150
+      const golden = Math.PI * (3 - Math.sqrt(5))
+      const pts = []
+      for (let i = 0; i < N; i++) {
+        const y = 1 - (i / (N - 1)) * 2
+        const r = Math.sqrt(1 - y * y)
+        const th = golden * i
+        pts.push(project(Math.cos(th) * r, y, Math.sin(th) * r))
+      }
+      pts.sort((a, b) => a.z - b.z)
+      for (const p of pts) {
+        const light = (p.z + 1) / 2 // 0 back → 1 front
+        dot(p, 1.1 + light * 1.4, 0.12 + light * 0.8)
+      }
+      for (const p of front) dot(p, 1.5, 0.55)
+
+      // Two "satellites" on the ring, like the hero.
+      for (const i of [60, 300]) {
+        const p = ring[i]
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 16)
+        g.addColorStop(0, 'rgba(94, 230, 201, 0.95)')
+        g.addColorStop(1, 'rgba(94, 230, 201, 0)')
+        ctx.fillStyle = g
+        ctx.beginPath(); ctx.arc(p.x, p.y, 16, 0, Math.PI * 2); ctx.fill()
+      }
+    </script>
+  </body>
+</html>
